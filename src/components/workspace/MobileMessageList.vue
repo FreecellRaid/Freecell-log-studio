@@ -108,6 +108,14 @@
                     <ChevronsDown class="ui-icon" />
                 </button>
                 <button
+                    class="mobile-action-button"
+                    title="从此拆分为新块"
+                    type="button"
+                    @click.stop="splitChunk(message.messageId)"
+                >
+                    <Scissors class="ui-icon" />
+                </button>
+                <button
                     class="mobile-action-button is-warning"
                     title="删除"
                     type="button"
@@ -137,7 +145,14 @@ import { useSelectionContext } from '@/composables/application/useSelectionConte
 import type { Chunk, Message } from '@/types/log';
 import { formatDate } from '@/utils/date';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
-import { Trash2, Plus, ChevronsDown, ImagePlus, Pencil } from '@lucide/vue';
+import {
+    Trash2,
+    Plus,
+    ChevronsDown,
+    ImagePlus,
+    Pencil,
+    Scissors,
+} from '@lucide/vue';
 
 const props = defineProps<{
     paneId: string;
@@ -197,6 +212,9 @@ function mergeWithNext(messageId: string) {
         messageId,
         props.messages.map((message) => message.messageId),
     );
+}
+function splitChunk(messageId: string) {
+    logCommands.splitChunk(props.chunk.chunkId, messageId);
 }
 function deleteMessage(messageId: string) {
     logCommands.deleteMessage(props.chunk.chunkId, messageId);
