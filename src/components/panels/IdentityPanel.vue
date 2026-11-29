@@ -78,22 +78,12 @@
                 </div>
 
                 <div class="col-color">
-                    <div
-                        class="color-picker-wrapper"
-                        :style="{ backgroundColor: item.rule.style.color }"
-                    >
-                        <input
-                            type="color"
-                            :value="item.rule.style.color"
-                            @input="
-                                (e) =>
-                                    updateColor(
-                                        item.rule.ruleId,
-                                        (e.target as HTMLInputElement).value,
-                                    )
-                            "
-                        />
-                    </div>
+                    <ColorPicker
+                        :model-value="item.rule.style.color"
+                        @update:model-value="
+                            updateColor(item.rule.ruleId, $event)
+                        "
+                    />
                 </div>
             </div>
 
@@ -105,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import ColorPicker from '@/components/common/ColorPicker.vue';
 import PopoverSelect from '@/components/common/PopoverSelect.vue';
 import { ref, computed } from 'vue';
 import { ChevronRight, IdCard, UserRound } from '@lucide/vue';
@@ -312,24 +303,6 @@ const vFocus = {
     font-size: 13px;
     font-weight: 600;
     outline: none;
-}
-
-.color-picker-wrapper {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    position: relative;
-    overflow: hidden;
-}
-
-.color-picker-wrapper input[type='color'] {
-    position: absolute;
-    top: -10px;
-    left: -10px;
-    width: 40px;
-    height: 40px;
-    cursor: pointer;
-    opacity: 0;
 }
 
 :deep(.select-trigger.role-select) {

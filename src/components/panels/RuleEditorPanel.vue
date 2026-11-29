@@ -75,18 +75,12 @@
                             aria-hidden="true"
                         />
                     </button>
-                    <div
+                    <ColorPicker
                         v-if="rule.style.color"
-                        class="color-picker-wrapper"
-                        :style="{ backgroundColor: rule.style.color }"
-                    >
-                        <input
-                            type="color"
-                            :value="rule.style.color"
-                            @input="updateColor(rule, $event)"
-                            @click.stop
-                        />
-                    </div>
+                        class="rule-color-picker"
+                        :model-value="rule.style.color"
+                        @update:model-value="updateColor(rule, $event)"
+                    />
                 </div>
 
                 <div v-show="expandedRules.has(rule.ruleId)" class="rule-body">
@@ -394,6 +388,7 @@
 </template>
 
 <script setup lang="ts">
+import ColorPicker from '@/components/common/ColorPicker.vue';
 import NumberInput from '@/components/common/NumberInput.vue';
 import PopoverSelect from '@/components/common/PopoverSelect.vue';
 import MultiTagSelect, {
@@ -486,8 +481,7 @@ function commitRuleName(rule: StyleRule) {
 }
 
 // 更新顶层属性
-function updateColor(rule: StyleRule, event: Event) {
-    const color = (event.target as HTMLInputElement).value;
+function updateColor(rule: StyleRule, color: string) {
     handleUpdate(rule.ruleId, { style: { ...rule.style, color } });
 }
 
@@ -629,12 +623,7 @@ const clearIds = (rule: StyleRule) => {
     background: var(--hover-bg);
 }
 
-.color-picker-wrapper {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    position: relative;
-    overflow: hidden;
+.rule-color-picker {
     margin-left: 8px;
 }
 
@@ -644,16 +633,6 @@ const clearIds = (rule: StyleRule) => {
     flex-wrap: wrap;
     gap: 6px;
     font-size: 14px;
-}
-
-.color-picker-wrapper input[type='color'] {
-    position: absolute;
-    top: -10px;
-    left: -10px;
-    width: 40px;
-    height: 40px;
-    cursor: pointer;
-    opacity: 0;
 }
 
 .rule-name {
