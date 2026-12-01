@@ -13,6 +13,7 @@
             class="mobile-message"
             :data-message-id="message.messageId"
             :class="{
+                'is-compact': uiStore.compactMessages,
                 'is-dragging':
                     reorder.isDragging.value &&
                     reorder.draggedId.value === message.messageId,
@@ -32,6 +33,7 @@
             @touchcancel="reorder.cancel"
             @click.capture="reorder.onClick"
             @contextmenu="reorder.onContextMenu"
+            @selectstart.prevent
             @click="toggleMessageSelection(message.messageId)"
         >
             <header class="mobile-message-header">
@@ -62,6 +64,7 @@
                         (message.images?.length ? '' : '空消息')
                     "
                     :enabled="styleStore.viewSettings.enableMarkdown"
+                    :compact="uiStore.compactMessages"
                 />
             </div>
 
@@ -259,6 +262,7 @@ function getMessageStyle(message: Message) {
 
 .mobile-message {
     position: relative;
+    -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
     padding: 12px 20px;
@@ -335,6 +339,14 @@ function getMessageStyle(message: Message) {
     line-height: 1.55;
     white-space: pre-wrap;
     word-break: break-word;
+}
+
+.mobile-message.is-compact {
+    padding-block: 8px;
+}
+
+.is-compact .mobile-message-content {
+    margin-top: 4px;
 }
 
 .mobile-message-actions {

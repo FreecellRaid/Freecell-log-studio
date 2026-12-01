@@ -6,6 +6,7 @@
             'is-selected': isSelected,
             'is-active': isActive,
             'is-hidden-active': isHidden,
+            'is-compact': uiStore.compactMessages,
         }"
         :draggable="!isEditing"
         @click="handleClick"
@@ -94,6 +95,7 @@
                 v-else
                 :content="message.content"
                 :enabled="styleStore.viewSettings.enableMarkdown"
+                :compact="uiStore.compactMessages"
             />
         </div>
         <MessageImages :message="message" />
@@ -268,6 +270,30 @@ watch(
     word-break: break-word;
     white-space: pre-wrap;
     margin-bottom: 8px;
+}
+
+.message-item.is-compact {
+    padding-block: 6px;
+}
+
+.is-compact .message-header {
+    margin-bottom: 2px;
+}
+
+.is-compact .message-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.is-compact .message-time {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.is-compact .message-content {
+    margin-bottom: 4px;
 }
 
 .message-actions {

@@ -25,6 +25,12 @@
                 显示帐号
             </ToggleButton>
             <ToggleButton
+                v-model="uiStore.compactMessages"
+                class="setting-item"
+            >
+                精简消息显示
+            </ToggleButton>
+            <ToggleButton
                 v-model="styleStore.viewSettings.enableMarkdown"
                 class="setting-item"
             >

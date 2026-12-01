@@ -153,6 +153,16 @@
                     </div>
                     <div class="drawer-row">
                         <span class="drawer-row-icon">
+                            <ListMinus class="ui-icon" />
+                        </span>
+                        <span>精简消息显示</span>
+                        <ToggleButton
+                            v-model="uiStore.compactMessages"
+                            aria-label="精简消息显示"
+                        />
+                    </div>
+                    <div class="drawer-row">
+                        <span class="drawer-row-icon">
                             <Eye class="ui-icon" />
                         </span>
                         <span>显示被过滤消息</span>
@@ -242,6 +252,7 @@ import {
     Eye,
     FileImage,
     FolderOpen,
+    ListMinus,
     MessageSquare,
     MessageSquareOff,
     Monitor,

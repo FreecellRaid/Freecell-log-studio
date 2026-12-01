@@ -68,6 +68,10 @@ function uiStore() {
         'freecell-log-studio.ui.showAccount',
         legacyUiSettings.showAccount ?? true,
     );
+    const compactMessages = useLocalStorage(
+        'freecell-log-studio.ui.compactMessages',
+        false,
+    );
     // 深色模式
     const isDarkMode = useLocalStorage(
         'freecell-log-studio.ui.isDarkMode',
@@ -132,6 +136,7 @@ function uiStore() {
         searchFilterMaxHeight,
         showTime,
         showAccount,
+        compactMessages,
         exportPreviewAlwaysWhite,
         isDarkMode,
         followSystem,

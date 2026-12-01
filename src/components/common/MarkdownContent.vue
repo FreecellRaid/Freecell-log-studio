@@ -2,14 +2,18 @@
     <span
         v-if="enabled && inlineContent !== null"
         class="markdown-content"
+        :class="{ 'is-compact': compact }"
         v-html="inlineContent"
     ></span>
     <div
         v-else-if="enabled"
         class="markdown-content"
+        :class="{ 'is-compact': compact }"
         v-html="renderedContent"
     ></div>
-    <span v-else class="plain-content">{{ content }}</span>
+    <span v-else class="plain-content" :class="{ 'is-compact': compact }">
+        {{ content }}
+    </span>
 </template>
 
 <script setup lang="ts">
@@ -19,6 +23,7 @@ import { renderMarkdownToHtml } from '@/editor/markdown';
 const props = defineProps<{
     content: string;
     enabled: boolean;
+    compact?: boolean;
 }>();
 
 const renderedContent = computed(() =>
@@ -130,5 +135,13 @@ const inlineContent = computed(() => {
 
 .markdown-content :deep(a) {
     color: var(--active-accent);
+}
+
+.is-compact {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-block-size: 2lh;
+    overflow: hidden;
 }
 </style>

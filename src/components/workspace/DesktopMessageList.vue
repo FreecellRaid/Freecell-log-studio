@@ -8,7 +8,7 @@
             <DynamicScroller
                 ref="scrollerRef"
                 :items="messages"
-                :min-item-size="95"
+                :min-item-size="uiStore.compactMessages ? 56 : 95"
                 key-field="messageId"
                 class="scroller"
             >
@@ -20,6 +20,7 @@
                         :size-dependencies="[
                             msg.content,
                             msg.images,
+                            uiStore.compactMessages,
                             msg.messageId === editingMessageId,
                             msg.messageId === editingMessageId
                                 ? editingContent
@@ -90,6 +91,7 @@ import { useMessageDragDrop } from '@/composables/interaction/useDragDrop';
 import { useLogCommands } from '@/stores/project/logCommands';
 import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
+import { useUiStore } from '@/stores/ui/uiStore';
 import type { Chunk, Message } from '@/types/log';
 
 const props = defineProps<{
@@ -115,6 +117,7 @@ interface ScrollAnchor {
 }
 
 const navigation = useEditorNavigation();
+const uiStore = useUiStore();
 const logCommands = useLogCommands();
 const editorSessionStore = useEditorSessionStore();
 const activeContext = useSelectionContext(() => ({
