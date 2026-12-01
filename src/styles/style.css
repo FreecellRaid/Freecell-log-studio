@@ -372,52 +372,6 @@ textarea {
     transform: rotate(90deg);
 }
 
-/* 通用view样式 */
-.view {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background-color: var(--bg-workspace);
-    border-right: 1px solid var(--border-color);
-}
-.view-header {
-    height: 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 10px 0 20px;
-    border-bottom: 1px solid var(--border-color);
-    background-color: var(--bg-topbar);
-    z-index: 2;
-}
-
-.view-title {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.text-view-title {
-    font-size: 16px;
-    margin: 0;
-    color: var(--text-primary);
-}
-
-.view.is-active .text-view-title {
-    color: var(--active-accent);
-}
-
-.view-title .icon-view-title {
-    width: 14px;
-    height: 14px;
-    color: var(--icon-color);
-}
-
-.view-title-hint {
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
 .view-empty-hint {
     text-align: center;
     margin-top: 60px;
@@ -453,13 +407,6 @@ textarea {
 
 .form-control:focus {
     border-color: var(--active-accent);
-}
-
-.view-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: auto;
 }
 
 .view-action-btn {

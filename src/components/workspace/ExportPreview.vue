@@ -1,46 +1,15 @@
 <template>
-    <div
-        class="view"
-        :class="[
-            {
-                'preview-always-white': uiStore.exportPreviewAlwaysWhite,
-                'is-active': isActive,
-            },
-        ]"
-        :data-focus-id="paneId"
-        v-command-scope="{ area: 'preview', paneId, formatId: originalId }"
+    <WorkspaceViewFrame
+        class="export-preview"
+        :class="{ 'preview-always-white': uiStore.exportPreviewAlwaysWhite }"
+        :command-scope="{ area: 'preview', paneId, formatId: originalId }"
+        :title="`${activeFormat?.formatName ?? '未知模板'}预览`"
+        :icon="Eye"
+        can-split
+        close-label="关闭预览"
+        @split="navigation.splitPane({ kind: 'preview', formatId: originalId })"
     >
-        <header class="view-header">
-            <div class="view-title">
-                <Eye class="ui-icon icon-view-title" />
-                <h2 class="text-view-title">
-                    {{ activeFormat?.formatName ?? '未知模板' }}预览
-                </h2>
-                <span class="view-title-hint">
-                    ({{ rowsWithId.length }} 行)
-                </span>
-            </div>
-            <div class="view-actions">
-                <button
-                    v-if="!isMobile && !editorWorkspace.isSplit"
-                    class="view-action-btn"
-                    title="向右分屏"
-                    @click.stop="handleSplit"
-                >
-                    <SquareSplitHorizontal class="ui-icon" />
-                </button>
-
-                <button
-                    class="view-action-btn"
-                    type="button"
-                    title="关闭预览"
-                    aria-label="关闭预览"
-                    @click.stop="navigation.closePane(paneId)"
-                >
-                    <X class="ui-icon" />
-                </button>
-            </div>
-        </header>
+        <template #titleHint>({{ rowsWithId.length }} 行)</template>
 
         <div
             v-if="activeFormat"
@@ -106,16 +75,13 @@
             </template>
         </div>
         <div v-else class="view-empty-hint">当前预览模板已不存在。</div>
-    </div>
+    </WorkspaceViewFrame>
 </template>
 
 <script setup lang="ts">
-import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
-
-import { vCommandScope } from '@/directives/commandScope';
+import WorkspaceViewFrame from './WorkspaceViewFrame.vue';
 import { computed, reactive, watch, toValue, type MaybeRefOrGetter } from 'vue';
-import { useResponsiveMode } from '@/composables/ui/useResponsiveMode';
-import { Eye, X, SquareSplitHorizontal } from '@lucide/vue';
+import { Eye } from '@lucide/vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 import ExportPreviewSegments from './ExportPreviewSegments.vue';
@@ -130,20 +96,13 @@ import { useEditorNavigation } from '@/composables/application/useEditorNavigati
 
 const uiStore = useUiStore();
 const navigation = useEditorNavigation();
-const editorWorkspace = useWorkspaceStore();
 const props = defineProps<{
     paneId: string;
     originalId: string;
 }>();
-const { isMobile } = useResponsiveMode();
 
-const isActive = computed(() => navigation.isCommandTarget(props.paneId));
 const { activeFormat, rowsWithId, enableMarkdown, reading, readError } =
     useExportPreview(() => props.originalId);
-
-function handleSplit() {
-    navigation.splitPane({ kind: 'preview', formatId: props.originalId });
-}
 
 const imageRevisions = reactive<Record<string, number>>({});
 function notifyImageResize(rowId: string) {
@@ -195,13 +154,8 @@ function useExportPreview(formatId: MaybeRefOrGetter<string>) {
 </script>
 
 <style scoped>
-.view-actions {
-    margin-left: auto;
-    flex-shrink: 0;
-}
-
-.text-view-title {
-    color: var(--text-preview);
+.export-preview {
+    --view-title-color: var(--text-preview);
 }
 
 .preview-always-white {

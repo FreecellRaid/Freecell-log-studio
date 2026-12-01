@@ -1,17 +1,11 @@
 <template>
-    <div
-        class="view"
-        :class="{ 'is-active': navigation.isCommandTarget(paneId) }"
-        data-focus-id="defaultView"
-        v-command-scope="{ area: 'empty', paneId }"
+    <WorkspaceViewFrame
+        :command-scope="{ area: 'empty', paneId }"
+        focus-id="defaultView"
+        title="工作台"
+        :icon="LayoutDashboard"
+        :hide-header="isMobile"
     >
-        <header v-if="!isMobile" class="view-header">
-            <div class="view-title">
-                <LayoutDashboard class="ui-icon icon-view-title" />
-                <h2 class="text-view-title">工作台</h2>
-            </div>
-        </header>
-
         <div class="welcome-container">
             <div class="welcome-content">
                 <FolderOpen class="bg-icon" />
@@ -31,18 +25,16 @@
                 </div>
             </div>
         </div>
-    </div>
+    </WorkspaceViewFrame>
 </template>
 
 <script setup lang="ts">
-import { vCommandScope } from '@/directives/commandScope';
+import WorkspaceViewFrame from './WorkspaceViewFrame.vue';
 import { FolderOpen, LayoutDashboard, Upload } from '@lucide/vue';
-import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import { useResponsiveMode } from '@/composables/ui/useResponsiveMode';
 
 defineProps<{ paneId: string }>();
 const { isMobile } = useResponsiveMode();
-const navigation = useEditorNavigation();
 </script>
 
 <style scoped>
