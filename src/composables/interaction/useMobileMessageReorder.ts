@@ -5,6 +5,7 @@ import {
     watch,
     type MaybeRefOrGetter,
 } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import type { Chunk, Message } from '@/types/log';
 import { useLogCommands } from '@/stores/project/logCommands';
 
@@ -147,7 +148,7 @@ export function useMobileMessageReorder(options: {
         pointer.x = touch.clientX;
         pointer.y = touch.clientY;
         if (!isDragging.value) {
-            // 长按成立前滑动，交给浏览器滚动列表。
+            // 长按成立前滑动，交给浏览器滚动列表
             if (
                 Math.hypot(
                     pointer.x - pointer.startX,
@@ -221,7 +222,25 @@ export function useMobileMessageReorder(options: {
         if (pointer || isDragging.value) event.preventDefault();
     }
 
-    // 数据、筛选或场景变化后，旧的落点不再有效。
+    // 有些野鸡浏览器仍会在长按计时期间建立原生选区
+    useEventListener(
+        () => toValue(options.container)?.ownerDocument,
+        'selectionchange',
+        () => {
+            const container = toValue(options.container);
+            if (!pointer || !container) return;
+            const selection = container.ownerDocument.getSelection();
+            if (
+                selection &&
+                !selection.isCollapsed &&
+                (container.contains(selection.anchorNode) ||
+                    container.contains(selection.focusNode))
+            )
+                selection.removeAllRanges();
+        },
+    );
+
+    // 数据、筛选或场景变化后，旧的落点不再有效
     watch(
         () => [
             toValue(options.chunk).chunkId,

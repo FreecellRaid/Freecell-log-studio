@@ -33,7 +33,7 @@
             @touchcancel="reorder.cancel"
             @click.capture="reorder.onClick"
             @contextmenu="reorder.onContextMenu"
-            @selectstart.prevent
+            @selectstart.capture.prevent
             @click="toggleMessageSelection(message.messageId)"
         >
             <header class="mobile-message-header">
@@ -260,11 +260,15 @@ function getMessageStyle(message: Message) {
     -webkit-overflow-scrolling: touch;
 }
 
-.mobile-message {
-    position: relative;
+.mobile-message,
+.mobile-message :deep(*) {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+}
+
+.mobile-message {
+    position: relative;
     padding: 12px 20px;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-workspace);
