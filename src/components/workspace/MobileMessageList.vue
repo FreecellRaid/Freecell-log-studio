@@ -14,9 +14,8 @@
             :data-message-id="message.messageId"
             :class="{
                 'is-compact': uiStore.compactMessages,
-                'is-dragging':
-                    reorder.isDragging.value &&
-                    reorder.draggedId.value === message.messageId,
+                'has-drag-handle': messages.length > 1,
+                'is-dragging': reorder.draggedId.value === message.messageId,
                 'is-drop-before':
                     reorder.dropTarget.value?.messageId === message.messageId &&
                     reorder.dropTarget.value.position === 'before',
@@ -27,15 +26,26 @@
                     message.messageId,
                 ),
             }"
-            @touchstart="reorder.onTouchStart($event, message.messageId)"
-            @touchmove="reorder.onTouchMove"
-            @touchend="reorder.onTouchEnd"
-            @touchcancel="reorder.cancel"
-            @click.capture="reorder.onClick"
-            @contextmenu="reorder.onContextMenu"
-            @selectstart.capture.prevent
             @click="toggleMessageSelection(message.messageId)"
         >
+            <button
+                v-if="messages.length > 1"
+                class="mobile-message-drag-handle"
+                type="button"
+                aria-label="拖动消息排序"
+                @touchstart.prevent="
+                    reorder.onTouchStart($event, message.messageId)
+                "
+                @touchmove="reorder.onTouchMove"
+                @touchend="reorder.onTouchEnd"
+                @touchcancel="reorder.cancel"
+                @contextmenu.prevent
+                @selectstart.prevent
+                @click.stop
+            >
+                <GripVertical class="ui-icon" aria-hidden="true" />
+            </button>
+
             <header class="mobile-message-header">
                 <strong
                     class="mobile-message-name"
@@ -155,6 +165,7 @@ import {
     ImagePlus,
     Pencil,
     Scissors,
+    GripVertical,
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -260,18 +271,39 @@ function getMessageStyle(message: Message) {
     -webkit-overflow-scrolling: touch;
 }
 
-.mobile-message,
-.mobile-message :deep(*) {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-}
-
 .mobile-message {
     position: relative;
     padding: 12px 20px;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-workspace);
+}
+
+.mobile-message.has-drag-handle {
+    padding-inline-end: 50px;
+}
+
+.mobile-message-drag-handle {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 6px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--icon-color);
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.mobile-message-drag-handle .ui-icon {
+    pointer-events: none;
 }
 
 .mobile-message.is-dragging {

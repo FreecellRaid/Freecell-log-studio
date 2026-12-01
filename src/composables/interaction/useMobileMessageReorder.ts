@@ -5,7 +5,6 @@ import {
     watch,
     type MaybeRefOrGetter,
 } from 'vue';
-import { useEventListener } from '@vueuse/core';
 import type { Chunk, Message } from '@/types/log';
 import { useLogCommands } from '@/stores/project/logCommands';
 
@@ -18,7 +17,6 @@ export function useMobileMessageReorder(options: {
 }) {
     const commands = useLogCommands();
     const draggedId = ref<string | null>(null);
-    const isDragging = ref(false);
     const dropTarget = ref<DropTarget | null>(null);
     let pointer: {
         id: number;
@@ -28,8 +26,6 @@ export function useMobileMessageReorder(options: {
         y: number;
     } | null = null;
     let frame: number | null = null;
-    let holdTimer: ReturnType<typeof setTimeout> | null = null;
-    let suppressClickUntil = 0;
     let hasMoved = false;
 
     function updateTarget() {
@@ -73,7 +69,7 @@ export function useMobileMessageReorder(options: {
     function autoScroll() {
         frame = null;
         const container = toValue(options.container);
-        if (!container || !pointer || !isDragging.value) return;
+        if (!container || !pointer) return;
         const rect = container.getBoundingClientRect();
         if (pointer.x >= rect.left && pointer.x <= rect.right) {
             const edge = Math.min(56, rect.height / 4);
@@ -92,33 +88,18 @@ export function useMobileMessageReorder(options: {
     }
 
     function cancel() {
-        if (isDragging.value) suppressClickUntil = Date.now() + 750;
         pointer = null;
         hasMoved = false;
         draggedId.value = null;
-        isDragging.value = false;
         dropTarget.value = null;
-        if (holdTimer !== null) clearTimeout(holdTimer);
-        holdTimer = null;
         if (frame !== null) cancelAnimationFrame(frame);
         frame = null;
     }
 
     function onTouchStart(event: TouchEvent, messageId: string) {
-        if (event.touches.length !== 1) {
-            cancel();
-            return;
-        }
-        const target = event.target;
-        if (
-            target instanceof Element &&
-            target.closest(
-                'button, a, input, textarea, select, [contenteditable]',
-            )
-        )
-            return;
-        if (toValue(options.messages).length < 2) return;
         cancel();
+        if (event.touches.length !== 1 || toValue(options.messages).length < 2)
+            return;
         const touch = event.touches[0];
         pointer = {
             id: touch.identifier,
@@ -127,12 +108,7 @@ export function useMobileMessageReorder(options: {
             x: touch.clientX,
             y: touch.clientY,
         };
-        holdTimer = setTimeout(() => {
-            holdTimer = null;
-            if (!pointer) return;
-            draggedId.value = messageId;
-            isDragging.value = true;
-        }, 450);
+        draggedId.value = messageId;
     }
 
     function onTouchMove(event: TouchEvent) {
@@ -147,17 +123,6 @@ export function useMobileMessageReorder(options: {
         if (!touch) return;
         pointer.x = touch.clientX;
         pointer.y = touch.clientY;
-        if (!isDragging.value) {
-            // 长按成立前滑动，交给浏览器滚动列表
-            if (
-                Math.hypot(
-                    pointer.x - pointer.startX,
-                    pointer.y - pointer.startY,
-                ) > 8
-            )
-                cancel();
-            return;
-        }
         if (event.cancelable) event.preventDefault();
         event.stopPropagation();
         hasMoved ||=
@@ -170,6 +135,10 @@ export function useMobileMessageReorder(options: {
 
     function onTouchEnd(event: TouchEvent) {
         if (!pointer) return;
+        if (event.touches.length > 0) {
+            cancel();
+            return;
+        }
         const touch = Array.from(event.changedTouches).find(
             (touch) => touch.identifier === pointer!.id,
         );
@@ -178,11 +147,9 @@ export function useMobileMessageReorder(options: {
         const rect = container?.getBoundingClientRect();
         pointer.x = touch.clientX;
         pointer.y = touch.clientY;
-        if (isDragging.value) {
-            if (event.cancelable) event.preventDefault();
-            event.stopPropagation();
-            if (hasMoved) updateTarget();
-        }
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+        if (hasMoved) updateTarget();
         const sourceId = draggedId.value;
         const target = dropTarget.value;
         const inside =
@@ -196,12 +163,7 @@ export function useMobileMessageReorder(options: {
             (message) => message.messageId === target?.messageId,
         );
         const shouldMove =
-            isDragging.value &&
-            hasMoved &&
-            inside &&
-            sourceId &&
-            target &&
-            index !== -1;
+            hasMoved && inside && sourceId && target && index !== -1;
         cancel();
         if (shouldMove)
             commands.moveMessages(
@@ -211,34 +173,6 @@ export function useMobileMessageReorder(options: {
                 index + (target.position === 'after' ? 1 : 0),
             );
     }
-
-    function onClick(event: MouseEvent) {
-        if (!isDragging.value && Date.now() >= suppressClickUntil) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-    }
-
-    function onContextMenu(event: Event) {
-        if (pointer || isDragging.value) event.preventDefault();
-    }
-
-    // 有些野鸡浏览器仍会在长按计时期间建立原生选区
-    useEventListener(
-        () => toValue(options.container)?.ownerDocument,
-        'selectionchange',
-        () => {
-            const container = toValue(options.container);
-            if (!pointer || !container) return;
-            const selection = container.ownerDocument.getSelection();
-            if (
-                selection &&
-                !selection.isCollapsed &&
-                (container.contains(selection.anchorNode) ||
-                    container.contains(selection.focusNode))
-            )
-                selection.removeAllRanges();
-        },
-    );
 
     // 数据、筛选或场景变化后，旧的落点不再有效
     watch(
@@ -252,13 +186,10 @@ export function useMobileMessageReorder(options: {
     onScopeDispose(cancel);
     return {
         draggedId,
-        isDragging,
         dropTarget,
         onTouchStart,
         onTouchMove,
         onTouchEnd,
-        onClick,
-        onContextMenu,
         cancel,
     };
 }
