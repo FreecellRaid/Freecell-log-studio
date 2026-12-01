@@ -413,7 +413,7 @@ textarea {
     color: var(--icon-color);
 }
 
-.view-title .msg-count {
+.view-title-hint {
     font-size: 12px;
     color: var(--text-muted);
 }

@@ -128,7 +128,7 @@ describe('explicit command context', () => {
         const context = useCommandContextStore();
         const original = { ...context.current };
         const { dispatch } = useCommandDispatcher();
-        useDialogStore().open('help');
+        useDialogStore().open('imageInsert');
         useDialogStore().open('remoteImport');
         // 模态期间不激活背景区域。
         navigation.activatePanel('search');
@@ -139,7 +139,7 @@ describe('explicit command context', () => {
                 .size,
         ).toBe(0);
         dispatch('cancel');
-        expect(useDialogStore().top).toBe('help');
+        expect(useDialogStore().top).toBe('imageInsert');
         expect(context.current).toEqual(original);
         dispatch('cancel');
         expect(useDialogStore().top).toBeNull();

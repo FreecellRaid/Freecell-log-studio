@@ -117,7 +117,7 @@ export function useCommandDispatcher() {
         const globalActions: Partial<Record<CommandType, () => void>> = {
             toggleLeft: () => navigation.togglePanel(),
             toggleRight: () => navigation.toggleInspector(),
-            openHelp: () => editorDialogs.open('help'),
+            openHelp: navigation.showHelp,
             openSearch: () => {
                 navigation.openPanel('search');
                 navigation.activatePanel('search');

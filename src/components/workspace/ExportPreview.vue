@@ -16,7 +16,9 @@
                 <h2 class="text-view-title">
                     {{ activeFormat?.formatName ?? '未知模板' }}预览
                 </h2>
-                <span class="msg-count">({{ rowsWithId.length }} 行)</span>
+                <span class="view-title-hint">
+                    ({{ rowsWithId.length }} 行)
+                </span>
             </div>
             <div class="view-actions">
                 <button

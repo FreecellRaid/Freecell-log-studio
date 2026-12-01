@@ -4,7 +4,7 @@
             class="project-name project-entry"
             type="button"
             title="打开帮助文档"
-            @click="() => editorDialogs.open('help')"
+            @click="navigation.showHelp()"
         >
             <div class="icon-project">
                 <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -150,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import { useDialogStore } from '@/stores/ui/dialogStore';
+import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
 import { ref } from 'vue';
 import {
@@ -173,7 +173,7 @@ import { useRemoteImportStore } from '@/stores/io/remoteImportStore';
 import ImportPopover from '@/components/popovers/ImportPopover.vue';
 
 const logStore = useLogStore();
-const editorDialogs = useDialogStore();
+const navigation = useEditorNavigation();
 const { setFileInput, triggerImport, handleFileChange, importFromClipboard } =
     useFileImportInput();
 const projectManager = useProjectManager();

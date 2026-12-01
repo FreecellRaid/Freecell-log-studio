@@ -12,6 +12,7 @@ import type { WorkspacePane } from '@/types/editorLayout';
 const props = defineProps<{ pane: WorkspacePane }>();
 const ChunkView = defineAsyncComponent(() => import('./ChunkView.vue'));
 const ExportPreview = defineAsyncComponent(() => import('./ExportPreview.vue'));
+const HelpView = defineAsyncComponent(() => import('./HelpView.vue'));
 const DefaultView = defineAsyncComponent(() => import('./DefaultView.vue'));
 const originalId = computed(() =>
     props.pane.view.kind === 'scene'
@@ -24,11 +25,16 @@ const originalId = computed(() =>
 const viewKey = computed(
     () => `${props.pane.paneId}:${props.pane.view.kind}:${originalId.value}`,
 );
-const viewComponent = computed(() =>
-    props.pane.view.kind === 'scene'
-        ? ChunkView
-        : props.pane.view.kind === 'preview'
-          ? ExportPreview
-          : DefaultView,
-);
+const viewComponent = computed(() => {
+    switch (props.pane.view.kind) {
+        case 'scene':
+            return ChunkView;
+        case 'preview':
+            return ExportPreview;
+        case 'help':
+            return HelpView;
+        case 'empty':
+            return DefaultView;
+    }
+});
 </script>

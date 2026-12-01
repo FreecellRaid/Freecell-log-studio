@@ -59,9 +59,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         return true;
     }
     function showPreview(formatId: string) {
-        const view: WorkspaceView = { kind: 'preview', formatId };
+        return showAuxiliaryView({ kind: 'preview', formatId });
+    }
+    function showHelp() {
+        return showAuxiliaryView({ kind: 'help' });
+    }
+    function showAuxiliaryView(
+        view: Extract<WorkspaceView, { kind: 'preview' | 'help' }>,
+    ) {
         if (
-            activePane.value.view.kind === 'preview' ||
+            activePane.value.view.kind === view.kind ||
             activePane.value.view.kind === 'empty'
         )
             return showView(view);
@@ -119,6 +126,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         showScene,
         splitPane,
         showPreview,
+        showHelp,
         closePane,
         closeSplit,
         pruneScenes,

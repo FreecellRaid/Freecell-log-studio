@@ -18,7 +18,7 @@ describe('shared mobile workspace', () => {
         const previewId = workspace.activePaneId;
         navigation.activatePane(sceneId);
         navigation.openPanel('search');
-        useDialogStore().open('help');
+        useDialogStore().open('imageInsert');
         expect(workspace.activePaneId).toBe(sceneId);
         useDialogStore().closeTop();
         navigation.activatePane(previewId);

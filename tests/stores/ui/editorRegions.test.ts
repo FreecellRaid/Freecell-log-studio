@@ -75,11 +75,11 @@ describe('explicit editor regions', () => {
         layout.initialize(true);
         layout.openPanel('search');
         layout.openInspector();
-        dialogs.open('help');
+        dialogs.open('imageInsert');
         dialogs.open('remoteImport');
-        dialogs.open('help');
-        expect(dialogs.stack).toEqual(['remoteImport', 'help']);
-        expect(dialogs.top).toBe('help');
+        dialogs.open('imageInsert');
+        expect(dialogs.stack).toEqual(['remoteImport', 'imageInsert']);
+        expect(dialogs.top).toBe('imageInsert');
         layout.closePanel();
         expect(layout.activePanel).toBe('search');
         expect(layout.inspectorOpen).toBe(true);

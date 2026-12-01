@@ -108,7 +108,7 @@ describe('editor navigation', () => {
             chunkId: 'stale',
         });
         expect(useCommandContextStore().current).toEqual(context);
-        useDialogStore().open('help');
+        useDialogStore().open('imageInsert');
         navigation.openPanel('search');
         navigation.activatePane(workspace.panes[0].paneId);
         expect(useCommandContextStore().current).toEqual(context);

@@ -11,7 +11,9 @@
                 <h2 class="text-view-title">
                     {{ chunk?.chunkName || '未知场景' }}
                 </h2>
-                <span class="msg-count">({{ messages.length }} 条消息)</span>
+                <span class="view-title-hint">
+                    ({{ messages.length }} 条消息)
+                </span>
             </div>
             <div class="view-actions">
                 <button
@@ -136,7 +138,7 @@ function useChunkView(chunkId: MaybeRefOrGetter<string>) {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.msg-count,
+.view-title-hint,
 .view-actions {
     flex-shrink: 0;
 }

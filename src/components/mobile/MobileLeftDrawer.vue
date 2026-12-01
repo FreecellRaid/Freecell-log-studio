@@ -52,11 +52,7 @@
                         </span>
                         <span>恢复本地快照</span>
                     </button>
-                    <button
-                        class="drawer-row"
-                        type="button"
-                        @click="() => editorDialogs.open('help')"
-                    >
+                    <button class="drawer-row" type="button" @click="openHelp">
                         <span class="drawer-row-icon">
                             <BookOpen class="ui-icon" />
                         </span>
@@ -240,7 +236,7 @@
 
 <script setup lang="ts">
 import { RadioGroupRoot } from 'reka-ui';
-import { useDialogStore } from '@/stores/ui/dialogStore';
+import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
 import { ref } from 'vue';
 import ToggleButton from '@/components/common/ToggleButton.vue';
@@ -277,7 +273,7 @@ const logStore = useLogStore();
 const styleStore = useStyleStore();
 const uiStore = useUiStore();
 const importSettingsStore = useImportSettingsStore();
-const editorDialogs = useDialogStore();
+const navigation = useEditorNavigation();
 const mobileUiStore = useMobileUiStore();
 const editorSessionStore = useEditorSessionStore();
 const workspaceActions = useWorkspaceActions();
@@ -290,6 +286,11 @@ const closeGesture = useSwipeGesture({
 function startProjectNameEdit() {
     editorSessionStore.startEditing({ kind: 'projectName' });
     mobileUiStore.openSheet('projectName');
+}
+
+function openHelp() {
+    mobileUiStore.closeOverlay();
+    navigation.showHelp();
 }
 
 async function openLatestStoredProject() {

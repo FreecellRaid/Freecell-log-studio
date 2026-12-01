@@ -85,6 +85,11 @@ export function useEditorNavigation() {
         focusWorkspace();
         reconcileContext();
     }
+    function showHelp() {
+        workspace.showHelp();
+        focusWorkspace();
+        reconcileContext();
+    }
     function splitPane(view: WorkspaceView) {
         const result = workspace.splitPane(view);
         if (result) focusWorkspace();
@@ -149,6 +154,7 @@ export function useEditorNavigation() {
         reconcileContext,
         showScene,
         showPreview,
+        showHelp,
         splitPane,
         closePane,
         closeSplit,

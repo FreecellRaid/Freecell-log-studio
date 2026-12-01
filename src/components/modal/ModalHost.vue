@@ -8,17 +8,14 @@
             :layer="index"
             :is-top="editorDialogs.top === name"
             :labelled-by="
-                name === 'help'
-                    ? 'help-title'
-                    : name === 'imageInsert'
-                      ? 'image-insert-title'
-                      : name === 'replace'
-                        ? 'replace-title'
-                        : 'remote-import-title'
+                name === 'imageInsert'
+                    ? 'image-insert-title'
+                    : name === 'replace'
+                      ? 'replace-title'
+                      : 'remote-import-title'
             "
         >
-            <HelpDocument v-if="name === 'help'" />
-            <RemoteImportDialog v-else-if="name === 'remoteImport'" />
+            <RemoteImportDialog v-if="name === 'remoteImport'" />
             <ImageInsertDialog v-else-if="name === 'imageInsert'" />
             <ReplacementDialog v-else-if="name === 'replace'" />
         </ModalFrame>
@@ -29,7 +26,6 @@
 import { useDialogStore } from '@/stores/ui/dialogStore';
 
 import ModalFrame from '@/components/modal/ModalFrame.vue';
-import HelpDocument from '@/components/modal/HelpDocument.vue';
 import RemoteImportDialog from '@/components/modal/RemoteImportDialog.vue';
 import ImageInsertDialog from '@/components/modal/ImageInsertDialog.vue';
 import ReplacementDialog from '@/components/modal/ReplacementDialog.vue';

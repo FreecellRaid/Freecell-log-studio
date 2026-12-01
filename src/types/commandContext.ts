@@ -4,6 +4,7 @@ import type { SelectionScope } from './selection';
 export type CommandContext =
     | { area: 'scene'; paneId: string; chunkId: string }
     | { area: 'preview'; paneId: string; formatId: string }
+    | { area: 'help'; paneId: string }
     | { area: 'empty'; paneId: string }
     | { area: 'panel'; panel: LeftPanel | 'inspector' };
 
@@ -17,6 +18,8 @@ export function commandContextForPane(pane: WorkspacePane): CommandContext {
             return { area: 'scene', paneId, chunkId: view.chunkId };
         case 'preview':
             return { area: 'preview', paneId, formatId: view.formatId };
+        case 'help':
+            return { area: 'help', paneId };
         default:
             return { area: 'empty', paneId };
     }
@@ -45,5 +48,5 @@ export function sameCommandContext(
         return b.area === 'scene' && a.chunkId === b.chunkId;
     if (a.area === 'preview')
         return b.area === 'preview' && a.formatId === b.formatId;
-    return b.area === 'empty';
+    return true;
 }
