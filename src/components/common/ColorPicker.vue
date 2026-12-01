@@ -65,6 +65,24 @@
                             autocomplete="off"
                         />
                     </ColorFieldRoot>
+                    <ColorSwatchPickerRoot
+                        class="color-picker-presets"
+                        aria-label="预设颜色"
+                        :model-value="hexValue.toLowerCase()"
+                        :disabled="disabled"
+                        selection-behavior="replace"
+                        @update:model-value="selectPreset"
+                    >
+                        <ColorSwatchPickerItem
+                            v-for="preset in presetColors"
+                            :key="preset.value"
+                            :value="preset.value"
+                            :aria-label="preset.label"
+                            :title="`${preset.label} ${preset.value}`"
+                            :style="{ backgroundColor: preset.value }"
+                            class="color-picker-preset"
+                        />
+                    </ColorSwatchPickerRoot>
                 </PopoverContent>
             </PopoverPortal>
         </PopoverRoot>
@@ -82,6 +100,8 @@ import {
     ColorSliderRoot,
     ColorSliderThumb,
     ColorSliderTrack,
+    ColorSwatchPickerItem,
+    ColorSwatchPickerRoot,
     PopoverContent,
     PopoverPortal,
     PopoverRoot,
@@ -109,6 +129,30 @@ const isOpen = ref(false);
 const areaVersion = ref(0);
 const color = ref<Color>(parseColor(props.modelValue));
 const hexValue = computed(() => colorToString(color.value, 'hex'));
+const presetColors = [
+    { label: '黑色', value: '#000000' },
+    { label: '深灰', value: '#616161' },
+    { label: '灰色', value: '#9e9e9e' },
+    { label: '白色', value: '#ffffff' },
+    { label: '红色', value: '#d32f2f' },
+    { label: '橙色', value: '#f57c00' },
+    { label: '琥珀色', value: '#ffa000' },
+    { label: '黄色', value: '#fbc02d' },
+    { label: '绿色', value: '#388e3c' },
+    { label: '青绿', value: '#00796b' },
+    { label: '青色', value: '#0097a7' },
+    { label: '蓝色', value: '#1976d2' },
+    { label: '靛蓝', value: '#303f9f' },
+    { label: '紫色', value: '#7b1fa2' },
+    { label: '粉色', value: '#c2185b' },
+    { label: '棕色', value: '#795548' },
+];
+
+function selectPreset(value: unknown) {
+    if (typeof value !== 'string' || !value) return;
+    updateColor(parseColor(value));
+    areaVersion.value++;
+}
 
 watch(
     () => props.modelValue,
@@ -237,5 +281,28 @@ onMounted(() => {
     font: inherit;
     font-size: 13px;
     line-height: 22px;
+}
+.color-picker-presets {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+}
+.color-picker-preset {
+    aspect-ratio: 1;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+}
+.color-picker-preset[data-state='checked'] {
+    box-shadow: inset 0 0 0 2px var(--bg-topbar);
+    outline: 2px solid var(--active-accent);
+    outline-offset: 1px;
+}
+.color-picker-preset[data-highlighted],
+.color-picker-preset:focus-visible {
+    outline: 2px solid var(--active-accent);
+    outline-offset: 1px;
 }
 </style>
