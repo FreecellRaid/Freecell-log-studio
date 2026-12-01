@@ -73,14 +73,7 @@
                 </div>
             </div>
             <div class="nav-bottom">
-                <div
-                    class="nav-item"
-                    title="切换主题"
-                    @click="uiStore.toggleDarkMode"
-                >
-                    <Moon v-if="uiStore.isDarkMode" class="ui-icon" />
-                    <SunMedium v-else class="ui-icon" />
-                </div>
+                <ThemeToggleButton />
                 <div
                     class="nav-item"
                     :class="{ active: showSettings }"
@@ -148,11 +141,9 @@ import { useLayoutStore } from '@/stores/ui/layoutStore';
 import {
     FolderOpen,
     Images,
-    Moon,
     Palette,
     Search,
     Settings,
-    SunMedium,
     TextInitial,
 } from '@lucide/vue';
 import { defineAsyncComponent, ref, onMounted, onUnmounted } from 'vue';
@@ -164,6 +155,7 @@ import ExportFormatPanel from '@/components/panels/ExportFormatPanel.vue';
 import ColoringPanel from '@/components/panels/ColoringPanel.vue';
 import ResourcePanel from '@/components/panels/ResourcePanel.vue';
 import SearchPanel from '@/components/panels/SearchPanel.vue';
+import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue';
 
 const SettingsPopover = defineAsyncComponent(
     () => import('@/components/popovers/SettingsPopover.vue'),

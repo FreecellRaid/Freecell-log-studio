@@ -58,7 +58,6 @@ onMounted(() => {
     void projectStorage
         .initialize()
         .catch((error: unknown) => console.error(error));
-    uiStore.initTheme();
     window.addEventListener('hashchange', importFromLocation);
     importFromLocation();
     // 有未保存修改时拦截刷新/关闭，交由浏览器弹出确认

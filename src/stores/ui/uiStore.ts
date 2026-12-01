@@ -1,11 +1,17 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
-import { useLocalStorage } from '@vueuse/core';
+import { computed, ref } from 'vue';
+import { useLocalStorage, usePreferredDark } from '@vueuse/core';
 
 // 侧边栏面板布局常量
 export const PANEL_MIN_WIDTH = 150;
 export const PANEL_MAX_WIDTH = 600;
 const LEGACY_UI_SETTINGS_STORAGE_KEY = 'freecell-log-studio.ui-settings';
+type ThemeMode = 'dark' | 'light' | 'system';
+const NEXT_THEME_MODE: Record<ThemeMode, ThemeMode> = {
+    dark: 'light',
+    light: 'system',
+    system: 'dark',
+};
 
 interface StoredUiSettings {
     showTime?: boolean;
@@ -36,6 +42,25 @@ function readLegacyUiSettings(): StoredUiSettings {
         };
     } catch {
         return {};
+    }
+}
+
+function readLegacyThemeMode(systemDark: boolean): ThemeMode {
+    try {
+        if (
+            localStorage.getItem('freecell-log-studio.ui.followSystem') !==
+            'false'
+        ) {
+            return 'system';
+        }
+        const storedDark = localStorage.getItem(
+            'freecell-log-studio.ui.isDarkMode',
+        );
+        return (storedDark === null ? systemDark : storedDark === 'true')
+            ? 'dark'
+            : 'light';
+    } catch {
+        return 'system';
     }
 }
 
@@ -72,46 +97,26 @@ function uiStore() {
         'freecell-log-studio.ui.compactMessages',
         false,
     );
-    // 深色模式
-    const isDarkMode = useLocalStorage(
-        'freecell-log-studio.ui.isDarkMode',
-        detectSystemDark(),
+    const systemDark = usePreferredDark();
+    const themeMode = useLocalStorage<ThemeMode>(
+        'freecell-log-studio.ui.themeMode',
+        readLegacyThemeMode(systemDark.value),
+        {
+            serializer: {
+                read: (value) =>
+                    value === 'dark' || value === 'light' ? value : 'system',
+                write: (value) => value,
+            },
+        },
     );
-    const followSystem = useLocalStorage(
-        'freecell-log-studio.ui.followSystem',
-        true,
+    const isDarkMode = computed(
+        () =>
+            themeMode.value === 'dark' ||
+            (themeMode.value === 'system' && systemDark.value),
     );
-
-    function detectSystemDark() {
-        return (
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches
-        );
-    }
-    function handleSystemThemeChange(e: MediaQueryListEvent) {
-        if (followSystem.value) {
-            isDarkMode.value = e.matches;
-        }
-    }
-    function initTheme() {
-        if (followSystem.value) {
-            isDarkMode.value = detectSystemDark();
-        }
-        if (window.matchMedia) {
-            window
-                .matchMedia('(prefers-color-scheme: dark)')
-                .addEventListener('change', handleSystemThemeChange);
-        }
-    }
-    function toggleDarkMode() {
-        followSystem.value = false;
-        isDarkMode.value = !isDarkMode.value;
-    }
-    function setFollowSystem(val: boolean) {
-        followSystem.value = val;
-        if (val) {
-            isDarkMode.value = detectSystemDark();
-        }
+    const nextThemeMode = computed(() => NEXT_THEME_MODE[themeMode.value]);
+    function cycleThemeMode() {
+        themeMode.value = nextThemeMode.value;
     }
     // 显示隐藏消息
     const showHidden = useLocalStorage(
@@ -139,11 +144,10 @@ function uiStore() {
         compactMessages,
         exportPreviewAlwaysWhite,
         isDarkMode,
-        followSystem,
+        themeMode,
+        nextThemeMode,
         showHidden,
-        toggleDarkMode,
-        initTheme,
-        setFollowSystem,
+        cycleThemeMode,
         toggleShowHidden,
     };
 }

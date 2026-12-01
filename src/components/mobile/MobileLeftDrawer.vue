@@ -15,6 +15,12 @@
                 </header>
 
                 <div class="mobile-left-actions">
+                    <button class="drawer-row" type="button" @click="openHelp">
+                        <span class="drawer-row-icon">
+                            <BookOpen class="ui-icon" />
+                        </span>
+                        <span>帮助文档</span>
+                    </button>
                     <button
                         class="drawer-row"
                         type="button"
@@ -52,25 +58,7 @@
                         </span>
                         <span>恢复本地快照</span>
                     </button>
-                    <button class="drawer-row" type="button" @click="openHelp">
-                        <span class="drawer-row-icon">
-                            <BookOpen class="ui-icon" />
-                        </span>
-                        <span>帮助文档</span>
-                    </button>
-                    <button
-                        class="drawer-row"
-                        type="button"
-                        @click="uiStore.toggleDarkMode"
-                    >
-                        <span class="drawer-row-icon">
-                            <Moon v-if="uiStore.isDarkMode" class="ui-icon" />
-                            <SunMedium v-else class="ui-icon" />
-                        </span>
-                        <span>
-                            {{ uiStore.isDarkMode ? '浅色模式' : '深色模式' }}
-                        </span>
-                    </button>
+                    <ThemeToggleButton show-label />
                     <button
                         class="drawer-row is-warning"
                         type="button"
@@ -107,24 +95,33 @@
                     </div>
                     <div class="drawer-row">
                         <span class="drawer-row-icon">
-                            <MessageSquare class="ui-icon" />
+                            <Eye class="ui-icon" />
                         </span>
-                        <span>导入时删除场外括号</span>
+                        <span>显示隐藏消息</span>
                         <ToggleButton
-                            v-model="importSettingsStore.stripOocParentheses"
-                            aria-label="导入时删除场外括号"
-                            title="删除首尾的（）和()，不删除场外消息"
+                            v-model="uiStore.showHidden"
+                            aria-label="显示隐藏消息"
                         />
                     </div>
                     <div class="drawer-row">
                         <span class="drawer-row-icon">
-                            <FolderOpen class="ui-icon" />
+                            <ListMinus class="ui-icon" />
                         </span>
-                        <span>远程导入后自动关闭</span>
+                        <span>精简消息显示</span>
                         <ToggleButton
-                            v-model="importSettingsStore.autoCloseRemoteImport"
-                            aria-label="导入后自动关闭弹窗"
-                            title="关闭此选项可保留弹窗下载原始文件"
+                            v-model="uiStore.compactMessages"
+                            aria-label="精简消息显示"
+                        />
+                    </div>
+
+                    <div class="drawer-row">
+                        <span class="drawer-row-icon">
+                            <Code class="ui-icon" />
+                        </span>
+                        <span>启用 Markdown</span>
+                        <ToggleButton
+                            v-model="styleStore.viewSettings.enableMarkdown"
+                            aria-label="启用 Markdown"
                         />
                     </div>
                     <div class="drawer-row">
@@ -145,36 +142,6 @@
                         <ToggleButton
                             v-model="uiStore.showAccount"
                             aria-label="显示账号"
-                        />
-                    </div>
-                    <div class="drawer-row">
-                        <span class="drawer-row-icon">
-                            <ListMinus class="ui-icon" />
-                        </span>
-                        <span>精简消息显示</span>
-                        <ToggleButton
-                            v-model="uiStore.compactMessages"
-                            aria-label="精简消息显示"
-                        />
-                    </div>
-                    <div class="drawer-row">
-                        <span class="drawer-row-icon">
-                            <Eye class="ui-icon" />
-                        </span>
-                        <span>显示被过滤消息</span>
-                        <ToggleButton
-                            v-model="uiStore.showHidden"
-                            aria-label="显示被过滤消息"
-                        />
-                    </div>
-                    <div class="drawer-row">
-                        <span class="drawer-row-icon">
-                            <Code class="ui-icon" />
-                        </span>
-                        <span>启用 Markdown</span>
-                        <ToggleButton
-                            v-model="styleStore.viewSettings.enableMarkdown"
-                            aria-label="启用 Markdown"
                         />
                     </div>
                     <RadioGroupRoot
@@ -207,25 +174,34 @@
                     </RadioGroupRoot>
                     <div class="drawer-row">
                         <span class="drawer-row-icon">
-                            <Monitor class="ui-icon" />
-                        </span>
-                        <span>深色模式跟随系统</span>
-                        <ToggleButton
-                            :model-value="uiStore.followSystem"
-                            aria-label="深色模式跟随系统"
-                            @update:model-value="
-                                uiStore.setFollowSystem(Boolean($event))
-                            "
-                        />
-                    </div>
-                    <div class="drawer-row">
-                        <span class="drawer-row-icon">
                             <FileImage class="ui-icon" />
                         </span>
                         <span>预览始终白色背景</span>
                         <ToggleButton
                             v-model="uiStore.exportPreviewAlwaysWhite"
                             aria-label="预览始终白色背景"
+                        />
+                    </div>
+                    <div class="drawer-row">
+                        <span class="drawer-row-icon">
+                            <MessageSquare class="ui-icon" />
+                        </span>
+                        <span>导入时删除场外括号</span>
+                        <ToggleButton
+                            v-model="importSettingsStore.stripOocParentheses"
+                            aria-label="导入时删除场外括号"
+                            title="删除首尾的（）和()，不删除场外消息"
+                        />
+                    </div>
+                    <div class="drawer-row">
+                        <span class="drawer-row-icon">
+                            <FolderOpen class="ui-icon" />
+                        </span>
+                        <span>远程导入后自动关闭</span>
+                        <ToggleButton
+                            v-model="importSettingsStore.autoCloseRemoteImport"
+                            aria-label="导入后自动关闭弹窗"
+                            title="关闭此选项可保留弹窗下载原始文件"
                         />
                     </div>
                 </div>
@@ -240,6 +216,7 @@ import { useEditorNavigation } from '@/composables/application/useEditorNavigati
 
 import { ref } from 'vue';
 import ToggleButton from '@/components/common/ToggleButton.vue';
+import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue';
 import {
     AtSign,
     BookOpen,
@@ -251,12 +228,9 @@ import {
     ListMinus,
     MessageSquare,
     MessageSquareOff,
-    Monitor,
-    Moon,
     Palette,
     Pencil,
     Save,
-    SunMedium,
     Terminal,
     Trash2,
 } from '@lucide/vue';

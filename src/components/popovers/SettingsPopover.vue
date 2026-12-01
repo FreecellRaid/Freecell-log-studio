@@ -18,17 +18,17 @@
             <ToggleButton v-model="uiStore.showHidden" class="setting-item">
                 显示已隐藏消息
             </ToggleButton>
-            <ToggleButton v-model="uiStore.showTime" class="setting-item">
-                显示消息时间
-            </ToggleButton>
-            <ToggleButton v-model="uiStore.showAccount" class="setting-item">
-                显示帐号
-            </ToggleButton>
             <ToggleButton
                 v-model="uiStore.compactMessages"
                 class="setting-item"
             >
                 精简消息显示
+            </ToggleButton>
+            <ToggleButton v-model="uiStore.showTime" class="setting-item">
+                显示消息时间
+            </ToggleButton>
+            <ToggleButton v-model="uiStore.showAccount" class="setting-item">
+                显示帐号
             </ToggleButton>
             <ToggleButton
                 v-model="styleStore.viewSettings.enableMarkdown"
@@ -58,19 +58,6 @@
                 </ToggleButton>
             </RadioGroupRoot>
             <ToggleButton
-                class="setting-item"
-                :model-value="uiStore.followSystem"
-                @update:model-value="uiStore.setFollowSystem(Boolean($event))"
-            >
-                深色模式跟随系统
-            </ToggleButton>
-            <ToggleButton
-                v-model="uiStore.exportPreviewAlwaysWhite"
-                class="setting-item"
-            >
-                预览始终白色背景
-            </ToggleButton>
-            <ToggleButton
                 v-model="importSettingsStore.stripOocParentheses"
                 class="setting-item"
                 title="导入时删除场外发言首尾的（）和()"
@@ -83,6 +70,12 @@
                 title="关闭此选项可保留弹窗下载原始文件"
             >
                 导入后关闭弹窗
+            </ToggleButton>
+            <ToggleButton
+                v-model="uiStore.exportPreviewAlwaysWhite"
+                class="setting-item"
+            >
+                预览始终白色背景
             </ToggleButton>
         </div>
     </div>
