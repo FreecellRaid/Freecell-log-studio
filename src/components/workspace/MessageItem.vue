@@ -7,19 +7,17 @@
             'is-active': isActive,
             'is-hidden-active': isHidden,
             'is-compact': uiStore.compactMessages,
+            'is-editing': isEditing,
         }"
         :draggable="!isEditing"
         @click="handleClick"
+        @focusout="handleEditorBlur"
         @dragstart="handleDragStart"
         @dragenter.prevent
         @dragover.prevent="handleDragOver"
         @drop.prevent.stop="handleDrop"
         @dragend="handleDragEnd"
-        v-click-outside="
-            () => {
-                if (isEditing) emit('saveEdit', message.messageId);
-            }
-        "
+        v-click-outside="handleClickOutside"
     >
         <div class="message-actions">
             <button
@@ -63,7 +61,22 @@
 
         <div class="message-header">
             <span class="message-name" :style="computedStyles.nameStyle">
-                {{ message.playerName }}
+                <span
+                    v-if="isEditing"
+                    class="name-editor"
+                    @click.stop
+                    @dblclick.stop
+                >
+                    <EditableNameSelect
+                        :model-value="editingPlayerName"
+                        :owner-id="message.messageId"
+                        :options="playerNameOptions"
+                        @update:model-value="emit('updatePlayerName', $event)"
+                        @commit="emit('saveEdit', message.messageId)"
+                        @cancel="emit('cancelEdit')"
+                    />
+                </span>
+                <template v-else>{{ message.playerName }}</template>
                 <span v-if="uiStore.showAccount" class="message-account">
                     ({{ message.account }})
                 </span>
@@ -88,7 +101,6 @@
                 <div class="height-mirror">{{ editContentLocal }}&nbsp;</div>
                 <textarea
                     ref="editInput"
-                    @blur="handleEditorBlur"
                     v-model="editContentLocal"
                     class="content-editor absolute-editor"
                     @keydown.enter.exact.prevent="
@@ -120,6 +132,7 @@ import MessageImages from '@/components/common/MessageImages.vue';
 import { useImageInsertStore } from '@/stores/editor/imageInsertStore';
 import { vClickOutside } from '@/directives/clickOutside';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
+import EditableNameSelect from '@/components/common/EditableNameSelect.vue';
 
 // 加入虚拟滚动之后，把编辑状态放在messageItem里会导致状态丢失
 // 统一改成父组件传入
@@ -131,6 +144,8 @@ const props = defineProps<{
     isActive: boolean;
     isEditing: boolean;
     editingContent: string;
+    editingPlayerName: string;
+    playerNameOptions: readonly string[];
 }>();
 
 const emit = defineEmits<{
@@ -151,6 +166,7 @@ const emit = defineEmits<{
     (e: 'actionDelete'): void;
     (e: 'startEdit', message: Message): void;
     (e: 'updateContent', content: string): void;
+    (e: 'updatePlayerName', name: string): void;
     (e: 'saveEdit', messageId: string): void;
     (e: 'cancelEdit'): void;
 }>();
@@ -162,6 +178,21 @@ const imageInsert = useImageInsertStore();
 const computedStyles = computed(function () {
     return computeStyleForMessage(props.message, styleStore.activeRules);
 });
+
+function handleClickOutside(event: PointerEvent) {
+    if (!props.isEditing) return;
+    if (
+        event
+            .composedPath()
+            .some(
+                (node) =>
+                    node instanceof HTMLElement &&
+                    node.dataset.messageEditorId === props.message.messageId,
+            )
+    )
+        return;
+    emit('saveEdit', props.message.messageId);
+}
 
 function handleClick(event: MouseEvent) {
     emit('select', event, props.message.messageId, props.index);
@@ -213,11 +244,19 @@ function handleEditorBlur(event: FocusEvent) {
     // 虚拟列表延迟排序会移动 DOM，浏览器因此把焦点退回 body
     // 有明确的新焦点时（点击控件或 Tab 切换）再失焦
     if (event.relatedTarget) return;
-    const input = event.currentTarget as HTMLTextAreaElement;
+    const input = event.target;
+    const item = event.currentTarget as HTMLElement;
+    if (
+        !(
+            input instanceof HTMLInputElement ||
+            input instanceof HTMLTextAreaElement
+        )
+    )
+        return;
     void nextTick(() => {
         if (
             props.isEditing &&
-            editInput.value === input &&
+            item.contains(input) &&
             input.isConnected &&
             document.hasFocus() &&
             document.activeElement === document.body
@@ -276,6 +315,17 @@ watch(
     color: var(--text-muted);
 }
 
+.name-editor {
+    width: 200px;
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+}
+
+.message-item:focus-within {
+    z-index: 1;
+}
+
 .message-name {
     font-weight: bold;
 }
@@ -302,7 +352,18 @@ watch(
     margin-bottom: 2px;
 }
 
-.is-compact .message-name {
+.is-compact .name-editor {
+    width: 200px;
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+}
+
+.message-item:focus-within {
+    z-index: 1;
+}
+
+.message-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

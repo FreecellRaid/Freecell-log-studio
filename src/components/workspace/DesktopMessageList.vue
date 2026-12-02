@@ -46,6 +46,8 @@
                             :is-active="isViewFocused"
                             :is-editing="editingMessageId === msg.messageId"
                             :editing-content="editingContent"
+                            :editing-player-name="editingPlayerName"
+                            :player-name-options="playerNameOptions"
                             @select="handleMessageSelect"
                             @dragstart="handleMessageDragStart"
                             @dragover="handleMessageDragOver($event, index)"
@@ -57,6 +59,7 @@
                             @action-delete="handleActionDelete(msg.messageId)"
                             @start-edit="handleStartEdit"
                             @update-content="handleUpdateContent"
+                            @update-player-name="handleUpdatePlayerName"
                             @save-edit="handleSaveEdit"
                             @cancel-edit="handleCancelEdit"
                         />
@@ -89,6 +92,7 @@ import { useSelectionContext } from '@/composables/application/useSelectionConte
 import { useMessageReveal } from '@/composables/application/useMessageReveal';
 import { useMessageDragDrop } from '@/composables/interaction/useDragDrop';
 import { useLogCommands } from '@/stores/project/logCommands';
+import { useLogStore } from '@/stores/project/logStore';
 import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -201,6 +205,19 @@ const editingContent = computed(
     () => editorSessionStore.messageDraft?.content ?? '',
 );
 
+const editingPlayerName = computed(
+    () => editorSessionStore.messageDraft?.playerName ?? '',
+);
+const logStore = useLogStore();
+const playerNameOptions = computed(() => [
+    ...new Set(logStore.allMessages.map((message) => message.playerName)),
+]);
+
+function handleUpdatePlayerName(value: string) {
+    if (!editingMessageId.value) return;
+    editorSessionStore.updateMessageDraft('playerName', value);
+}
+
 function handleStartEdit(message: Message) {
     withScrollAnchor(() => {
         editorSessionStore.startEditing(
@@ -225,9 +242,14 @@ function handleSaveEdit(messageId: string) {
         const message = messages.value.find(
             (item) => item.messageId === messageId,
         );
-        if (message && message.content !== editingContent.value) {
+        if (
+            message &&
+            (message.content !== editingContent.value ||
+                message.playerName !== editingPlayerName.value)
+        ) {
             logCommands.updateMessage(currentChunkId.value, messageId, {
                 content: editingContent.value,
+                playerName: editingPlayerName.value,
             });
         }
         editorSessionStore.stopEditing();
@@ -358,6 +380,10 @@ function handleActionDelete(messageId: string) {
     flex: 1;
     height: 100%;
     overflow-anchor: none;
+}
+
+.scroller :deep(.vue-recycle-scroller__item-view:focus-within) {
+    z-index: 2;
 }
 
 .message-slot {

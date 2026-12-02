@@ -6,12 +6,13 @@
     <div class="message-detail-editor">
         <div class="prop-item">
             <label>玩家名</label>
-            <input
-                type="text"
-                :value="values.playerName"
-                @input="emitTextInput('playerName', $event)"
+            <EditableNameSelect
+                :model-value="values.playerName"
+                :options="playerNameOptions"
+                @update:model-value="emit('textInput', 'playerName', $event)"
+                @select="emitCommit('playerName')"
+                @commit="emitCommit('playerName')"
                 @blur="emitCommit('playerName')"
-                @keydown.enter.exact.prevent="emitCommit('playerName')"
             />
         </div>
 
@@ -92,6 +93,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import EditableNameSelect from '@/components/common/EditableNameSelect.vue';
+import { useLogStore } from '@/stores/project/logStore';
 import PopoverSelect from '@/components/common/PopoverSelect.vue';
 import ToggleButton from '@/components/common/ToggleButton.vue';
 import MessageImages from '@/components/common/MessageImages.vue';
@@ -129,6 +133,11 @@ const props = withDefaults(
         imageSummaryOnly: false,
     },
 );
+
+const logStore = useLogStore();
+const playerNameOptions = computed(() => [
+    ...new Set(logStore.allMessages.map((message) => message.playerName)),
+]);
 
 const emit = defineEmits<{
     (e: 'textInput', field: MessageDetailTextField, value: string): void;
@@ -168,6 +177,10 @@ void props;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+}
+
+.prop-item {
+    font-size: 13px;
 }
 
 .prop-item-time {
