@@ -46,39 +46,7 @@
                 <GripVertical class="ui-icon" aria-hidden="true" />
             </button>
 
-            <header class="mobile-message-header">
-                <strong
-                    class="mobile-message-name"
-                    :style="getMessageStyle(message).nameStyle"
-                >
-                    {{ message.playerName || '未知角色' }}
-                </strong>
-                <span
-                    v-if="uiStore.showAccount && message.account"
-                    class="mobile-message-account"
-                >
-                    {{ message.account }}
-                </span>
-                <time v-if="uiStore.showTime" class="mobile-message-time">
-                    {{ formatDate(message.time) }}
-                </time>
-            </header>
-
-            <div
-                class="mobile-message-content"
-                :style="getMessageStyle(message).contentStyle"
-            >
-                <MarkdownContent
-                    :content="
-                        message.content ||
-                        (message.images?.length ? '' : '空消息')
-                    "
-                    :enabled="styleStore.viewSettings.enableMarkdown"
-                    :compact="uiStore.compactMessages"
-                />
-            </div>
-
-            <MessageImages :message="message" />
+            <MessageDisplay :message="message" variant="mobile" />
 
             <div
                 v-if="
@@ -143,21 +111,17 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import MessageImages from '@/components/common/MessageImages.vue';
+import MessageDisplay from '@/components/common/MessageDisplay.vue';
 import { useImageInsertStore } from '@/stores/editor/imageInsertStore';
 const imageInsert = useImageInsertStore();
 import { useMobileMessageReorder } from '@/composables/interaction/useMobileMessageReorder';
 import { useLogCommands } from '@/stores/project/logCommands';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
 import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
-import { computeStyleForMessage } from '@/editor/styleEngine';
-import { useStyleStore } from '@/stores/project/styleStore';
 import { useUiStore } from '@/stores/ui/uiStore';
 import { useMessageReveal } from '@/composables/application/useMessageReveal';
 import { useSelectionContext } from '@/composables/application/useSelectionContext';
 import type { Chunk, Message } from '@/types/log';
-import { formatDate } from '@/utils/date';
-import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import {
     Trash2,
     Plus,
@@ -175,7 +139,6 @@ const props = defineProps<{
 }>();
 
 const uiStore = useUiStore();
-const styleStore = useStyleStore();
 const activeContext = useSelectionContext(() => ({
     kind: 'scene',
     chunkId: props.chunk.chunkId,
@@ -257,10 +220,6 @@ function toggleMessageSelection(messageId: string) {
     }
     activeContext.setMessagesSelection([messageId]);
 }
-
-function getMessageStyle(message: Message) {
-    return computeStyleForMessage(message, styleStore.activeRules);
-}
 </script>
 
 <style scoped>
@@ -331,58 +290,8 @@ function getMessageStyle(message: Message) {
     outline-offset: -1px;
 }
 
-.mobile-message-header {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr) max-content;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    min-width: 0;
-}
-
-.mobile-message-name {
-    min-width: 0;
-    max-width: 42vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text-primary);
-    font-size: 14px;
-}
-
-.mobile-message-account {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mobile-message-time {
-    max-width: 34vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-align: right;
-}
-
-.mobile-message-header:not(:has(.mobile-message-account)) {
-    grid-template-columns: minmax(0, 1fr) max-content;
-}
-
-.mobile-message-content {
-    margin: 8px 0 0;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
 .mobile-message.is-compact {
     padding-block: 8px;
-}
-
-.is-compact .mobile-message-content {
-    margin-top: 4px;
 }
 
 .mobile-message-actions {

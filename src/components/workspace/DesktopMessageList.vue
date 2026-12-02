@@ -1,6 +1,8 @@
 <template>
     <div
+        ref="containerRef"
         class="message-list-container"
+        @scroll.capture="placement.schedule"
         @dragover.prevent="handleContainerDragOver"
         @drop.prevent="handleContainerDrop"
     >
@@ -23,7 +25,7 @@
                             uiStore.compactMessages,
                             msg.messageId === editingMessageId,
                             msg.messageId === editingMessageId
-                                ? editingContent
+                                ? placement.height.value
                                 : null,
                         ]"
                         :data-index="index"
@@ -34,7 +36,15 @@
                                 dragDropTool.isDragging.value,
                         }"
                     >
+                        <div
+                            v-if="editingMessageId === msg.messageId"
+                            class="message-edit-placeholder"
+                            :data-edit-placeholder="msg.messageId"
+                            :style="{ height: `${placement.height.value}px` }"
+                            aria-hidden="true"
+                        />
                         <MessageItem
+                            v-else
                             :message="msg"
                             :chunk-id="currentChunkId"
                             :index="index"
@@ -44,10 +54,6 @@
                                 )
                             "
                             :is-active="isViewFocused"
-                            :is-editing="editingMessageId === msg.messageId"
-                            :editing-content="editingContent"
-                            :editing-player-name="editingPlayerName"
-                            :player-name-options="playerNameOptions"
                             @select="handleMessageSelect"
                             @dragstart="handleMessageDragStart"
                             @dragover="handleMessageDragOver($event, index)"
@@ -58,10 +64,6 @@
                             @action-split="handleActionSplit(msg.messageId)"
                             @action-delete="handleActionDelete(msg.messageId)"
                             @start-edit="handleStartEdit"
-                            @update-content="handleUpdateContent"
-                            @update-player-name="handleUpdatePlayerName"
-                            @save-edit="handleSaveEdit"
-                            @cancel-edit="handleCancelEdit"
                         />
                     </DynamicScrollerItem>
                 </template>
@@ -79,6 +81,34 @@
                 可以从左侧其他场景中拖拽消息到此处。
             </template>
         </div>
+        <div class="message-editor-layer">
+            <InlineMessageEditor
+                v-if="editingMessage"
+                :key="editingMessage.messageId"
+                ref="editorRef"
+                class="positioned-editor"
+                :style="placement.position.value"
+                :message="editingMessage"
+                :is-selected="
+                    activeContext.selectedMessageIds.value.has(
+                        editingMessage.messageId,
+                    )
+                "
+                :is-active="isViewFocused"
+                :content="editingContent"
+                :player-name="editingPlayerName"
+                :name-options="playerNameOptions"
+                @update-content="handleUpdateContent"
+                @update-player-name="handleUpdatePlayerName"
+                @save="handleSaveEdit(editingMessage.messageId)"
+                @cancel="handleCancelEdit"
+                @action-insert="handleActionInsert(editingMessage)"
+                @action-merge="handleActionMerge(editingMessage)"
+                @action-split="handleActionSplit(editingMessage.messageId)"
+                @action-delete="handleActionDelete(editingMessage.messageId)"
+                @wheel="placement.forwardWheel"
+            />
+        </div>
     </div>
 </template>
 
@@ -87,6 +117,11 @@ import { computed, nextTick, ref } from 'vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
+import InlineMessageEditor from './InlineMessageEditor.vue';
+import {
+    useInlineEditorPlacement,
+    type MessageScroller,
+} from '@/composables/interaction/useInlineEditorPlacement';
 import MessageItem from '@/components/workspace/MessageItem.vue';
 import { useSelectionContext } from '@/composables/application/useSelectionContext';
 import { useMessageReveal } from '@/composables/application/useMessageReveal';
@@ -108,12 +143,6 @@ const effectivePaneId = computed(() => props.paneId);
 const currentChunkId = computed(() => props.chunk.chunkId);
 const currentChunk = computed(() => props.chunk);
 const messages = computed(() => props.messages);
-
-interface ScrollerInstance {
-    scrollToItem: (index: number) => void;
-    scrollToBottom: () => void;
-    $el?: Element;
-}
 
 interface ScrollAnchor {
     scrollTop: number;
@@ -137,7 +166,7 @@ const isViewFocused = computed(() =>
     navigation.isCommandTarget(effectivePaneId.value),
 );
 
-const scrollerRef = ref<ScrollerInstance | null>(null);
+const scrollerRef = ref<MessageScroller | null>(null);
 
 useMessageReveal({
     paneId: effectivePaneId,
@@ -213,22 +242,45 @@ const playerNameOptions = computed(() => [
     ...new Set(logStore.allMessages.map((message) => message.playerName)),
 ]);
 
+const containerRef = ref<HTMLElement | null>(null);
+const editorRef = ref<{ element: HTMLElement | null } | null>(null);
+const editingIndex = computed(() =>
+    messages.value.findIndex(
+        (message) => message.messageId === editingMessageId.value,
+    ),
+);
+const editingMessage = computed(
+    () => messages.value[editingIndex.value] ?? null,
+);
+const placement = useInlineEditorPlacement({
+    container: containerRef,
+    scroller: scrollerRef,
+    editor: editorRef,
+    messageId: editingMessageId,
+    index: editingIndex,
+});
+
 function handleUpdatePlayerName(value: string) {
     if (!editingMessageId.value) return;
     editorSessionStore.updateMessageDraft('playerName', value);
 }
 
 function handleStartEdit(message: Message) {
-    withScrollAnchor(() => {
-        editorSessionStore.startEditing(
-            {
-                kind: 'message',
-                chunkId: currentChunkId.value,
-                messageId: message.messageId,
-            },
-            props.paneId,
-        );
-    });
+    const row = Array.from(
+        containerRef.value?.querySelectorAll<HTMLElement>(
+            '[data-message-id]',
+        ) ?? [],
+    ).find((element) => element.dataset.messageId === message.messageId);
+    placement.height.value = row?.getBoundingClientRect().height ?? 95;
+    editorSessionStore.startEditing(
+        {
+            kind: 'message',
+            chunkId: currentChunkId.value,
+            messageId: message.messageId,
+        },
+        props.paneId,
+    );
+    placement.schedule();
 }
 
 function handleUpdateContent(value: string) {
@@ -382,8 +434,15 @@ function handleActionDelete(messageId: string) {
     overflow-anchor: none;
 }
 
-.scroller :deep(.vue-recycle-scroller__item-view:focus-within) {
-    z-index: 2;
+.message-editor-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.positioned-editor {
+    position: absolute;
+    pointer-events: auto;
 }
 
 .message-slot {

@@ -67,7 +67,7 @@ import {
     ComboboxEmpty,
 } from 'reka-ui';
 
-const props = defineProps<{
+defineProps<{
     modelValue: string;
     options: readonly string[];
     ownerId?: string;
@@ -112,9 +112,6 @@ function handleFocusOut(event: FocusEvent) {
             root.contains(active) ||
             document.getElementById(popupId)?.contains(active)
         )
-            return;
-        // 节点移动导致的临时失焦交由消息编辑器恢复。
-        if (!event.relatedTarget && props.ownerId && active === document.body)
             return;
         emit('blur');
     });
