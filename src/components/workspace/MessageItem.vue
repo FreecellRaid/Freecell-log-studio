@@ -79,10 +79,16 @@
             :style="computedStyles.contentStyle"
             @dblclick.stop="$emit('startEdit', message)"
         >
-            <div class="textarea-wrapper" v-if="isEditing">
+            <div
+                class="textarea-wrapper"
+                v-if="isEditing"
+                @click.stop
+                @dblclick.stop
+            >
                 <div class="height-mirror">{{ editContentLocal }}&nbsp;</div>
                 <textarea
                     ref="editInput"
+                    @blur="handleEditorBlur"
                     v-model="editContentLocal"
                     class="content-editor absolute-editor"
                     @keydown.enter.exact.prevent="
@@ -103,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, nextTick, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import type { Message } from '@/types/log';
 import { useStyleStore } from '@/stores/project/styleStore';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -203,20 +209,36 @@ const editContentLocal = computed({
 });
 const editInput = ref<HTMLTextAreaElement | null>(null);
 
-watch(
-    () => props.isEditing,
-    async (newVal) => {
-        await nextTick();
-        if (newVal) {
-            if (editInput.value) {
-                editInput.value.focus({ preventScroll: true });
-                editInput.value.setSelectionRange(
-                    props.editingContent.length,
-                    props.editingContent.length,
-                );
-            }
+function handleEditorBlur(event: FocusEvent) {
+    // 虚拟列表延迟排序会移动 DOM，浏览器因此把焦点退回 body
+    // 有明确的新焦点时（点击控件或 Tab 切换）再失焦
+    if (event.relatedTarget) return;
+    const input = event.currentTarget as HTMLTextAreaElement;
+    void nextTick(() => {
+        if (
+            props.isEditing &&
+            editInput.value === input &&
+            input.isConnected &&
+            document.hasFocus() &&
+            document.activeElement === document.body
+        ) {
+            input.focus({ preventScroll: true });
         }
+    });
+}
+
+// 跟随输入框挂载聚焦，也覆盖虚拟列表在编辑期间重新挂载消息的情况
+watch(
+    editInput,
+    (input) => {
+        if (!input || !props.isEditing) return;
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(
+            props.editingContent.length,
+            props.editingContent.length,
+        );
     },
+    { flush: 'post' },
 );
 </script>
 
