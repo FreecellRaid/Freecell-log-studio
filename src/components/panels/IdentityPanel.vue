@@ -145,7 +145,7 @@ const identityList = computed<IdentityListItem[]>(() => {
             });
         }
     }
-    return result;
+    return result.sort((a, b) => b.msgCount - a.msgCount);
 });
 
 // 切换本地显示模式 (不影响全局 Store)
