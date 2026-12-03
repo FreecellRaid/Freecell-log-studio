@@ -141,6 +141,7 @@ const inlineContent = computed(() => {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     max-block-size: 2lh;
     overflow: hidden;
 }

@@ -18,12 +18,14 @@
 
         <div class="prop-item">
             <label>账号</label>
-            <input
-                type="text"
-                :value="values.account"
-                @input="emitTextInput('account', $event)"
+            <EditableNameSelect
+                :model-value="values.account"
+                :options="accountOptions"
+                label="账号"
+                @update:model-value="emit('textInput', 'account', $event)"
+                @select="emitCommit('account')"
+                @commit="emitCommit('account')"
                 @blur="emitCommit('account')"
-                @keydown.enter.exact.prevent="emitCommit('account')"
             />
         </div>
 
@@ -51,7 +53,7 @@
                 :model-value="values.isOoc"
                 @update:model-value="emitFieldChange('isOoc', Boolean($event))"
             >
-                场外消息
+                场外
             </ToggleButton>
             <ToggleButton
                 :model-value="values.isCommand"
@@ -59,7 +61,7 @@
                     emitFieldChange('isCommand', Boolean($event))
                 "
             >
-                指令消息
+                指令
             </ToggleButton>
         </div>
 
@@ -76,14 +78,14 @@
 
         <div class="prop-item full-width">
             <label>备注</label>
-            <input
+            <textarea
                 type="text"
                 :value="values.note"
                 placeholder="备注信息..."
                 @input="emitTextInput('note', $event)"
                 @blur="emitCommit('note')"
                 @keydown.enter.exact.prevent="emitCommit('note')"
-            />
+            ></textarea>
         </div>
         <div class="prop-item full-width">
             <label>包含 {{ message.images?.length ?? 0 }} 张图片</label>
@@ -139,6 +141,10 @@ const playerNameOptions = computed(() => [
     ...new Set(logStore.allMessages.map((message) => message.playerName)),
 ]);
 
+const accountOptions = computed(() => [
+    ...new Set(logStore.allMessages.map((message) => message.account)),
+]);
+
 const emit = defineEmits<{
     (e: 'textInput', field: MessageDetailTextField, value: string): void;
     (e: 'commitText', field: MessageDetailTextField): void;
@@ -179,10 +185,6 @@ void props;
     gap: 8px;
 }
 
-.prop-item {
-    font-size: 13px;
-}
-
 .prop-item-time {
     background-color: var(--hover-bg);
     display: flex;
@@ -191,6 +193,7 @@ void props;
 }
 
 .prop-item {
+    font-size: 13px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -206,7 +209,6 @@ void props;
     color: var(--text-muted);
 }
 
-.prop-item input[type='text'],
 .prop-item textarea {
     width: 100%;
     background-color: var(--bg-workspace);
@@ -216,24 +218,32 @@ void props;
     border-radius: 4px;
     font-size: 13px;
     outline: none;
+    resize: vertical;
+    field-sizing: content;
+    min-height: 48px;
 }
 
-.prop-item :deep(.select-trigger) {
+.prop-item :deep(.select-trigger),
+.prop-item :deep(.name-control) {
     background-color: var(--bg-workspace);
     padding: 6px 8px;
     font-size: 13px;
 }
 
-.prop-item input:focus,
+.prop-item :deep(.name-control) {
+    min-height: 32px;
+}
+
 .prop-item textarea:focus {
     border-color: var(--active-accent);
 }
 
 .prop-row {
-    grid-column: span 2;
     display: flex;
-    gap: 20px;
-    padding-top: 5px;
+    gap: 10px;
+    padding-top: 15px;
+
+    justify-content: center;
 }
 
 .prop-row :deep(.toggle-button) {

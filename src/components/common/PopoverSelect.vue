@@ -30,17 +30,17 @@
                             :text-value="item.label"
                             class="dropdown-item"
                         >
+                            <span class="item-label" :title="item.label">
+                                <SelectItemText>
+                                    {{ item.label }}
+                                </SelectItemText>
+                            </span>
                             <Check
                                 class="check-icon"
                                 :class="{
                                     'is-checked': index === selectedIndex,
                                 }"
                             />
-                            <span class="item-label" :title="item.label">
-                                <SelectItemText>
-                                    {{ item.label }}
-                                </SelectItemText>
-                            </span>
                         </SelectItem>
                     </SelectViewport>
                 </SelectContent>
