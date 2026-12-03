@@ -9,6 +9,7 @@ import { useHistoryStore } from '@/stores/editor/historyStore';
 import { useLogStore } from '@/stores/project/logStore';
 import { useSelectionStore } from '@/stores/editor/selectionStore';
 import { useSearchStore } from '@/stores/editor/searchStore';
+import { buildReplacementPreview } from '@/editor/replacement';
 import { useReplacementStore } from '@/stores/editor/replacementStore';
 import { useCommandDispatcher } from '@/composables/application/useCommandDispatcher';
 import { buildLogDocument } from '@/io/import/parser';
@@ -158,6 +159,47 @@ describe('explicit command context', () => {
         ]);
     });
 
+    it('previews quote repairs per note and undoes the entire batch', () => {
+        const { log, left, right } = setupScenes();
+        left.messages[0].note = '🙂“甲';
+        right.messages[0].note = '乙”';
+        useCommandDispatcher().dispatch('replace');
+        const replacement = useReplacementStore();
+        replacement.options.field = 'note';
+        replacement.options.mode = 'quotes';
+        expect(replacement.occurrences).toBe(2);
+        for (const change of replacement.changes) {
+            const preview = buildReplacementPreview(
+                change.before,
+                replacement.options,
+                change.quoteEdits,
+            );
+            expect(preview.before.map((segment) => segment.text).join('')).toBe(
+                change.before,
+            );
+            expect(preview.after.map((segment) => segment.text).join('')).toBe(
+                change.after,
+            );
+            expect(preview.after.filter((segment) => segment.changed)).toEqual([
+                { text: '', changed: true },
+            ]);
+        }
+        replacement.apply();
+        expect(log.allMessages.map((message) => message.note)).toEqual([
+            '🙂甲',
+            '乙',
+        ]);
+        expect(log.allMessages.map((message) => message.content)).toEqual([
+            '甲',
+            '乙',
+        ]);
+        useHistoryStore().undo();
+        expect(log.allMessages.map((message) => message.note)).toEqual([
+            '🙂“甲',
+            '乙”',
+        ]);
+    });
+
     it('uses the whole project without a search selection, even when the search results are filtered', () => {
         const { log, navigation } = setupScenes();
         navigation.openPanel('search');
@@ -167,11 +209,18 @@ describe('explicit command context', () => {
             log.allMessages.map((message) => message.messageId),
         );
         expect(useReplacementStore().scope).toBe('project');
-        expect(useReplacementStore().options.find).toBe('甲');
+        const replacement = useReplacementStore();
+        expect(replacement.options.find).toBe('甲');
+        replacement.scope = 'selection';
+        expect(replacement.messages).toHaveLength(0);
+        replacement.apply();
+        expect(log.allMessages[0].content).toBe('甲');
+        replacement.scope = 'project';
+        expect(replacement.changes).toHaveLength(1);
     });
 
     it('keeps a focused search selection as the replacement scope', () => {
-        const { left, navigation } = setupScenes();
+        const { log, left, navigation } = setupScenes();
         navigation.openPanel('search');
         useSearchStore().quickSearch = '甲';
         useSelectionStore().select({ kind: 'search' }, 'message', [
@@ -181,6 +230,25 @@ describe('explicit command context', () => {
         expect(useReplacementStore().scope).toBe('selection');
         expect(useReplacementStore().targetIds).toEqual([
             left.messages[0].messageId,
+        ]);
+        const replacement = useReplacementStore();
+        replacement.options.mode = 'whole';
+        replacement.options.replacement = '新';
+        replacement.scope = 'project';
+        expect(replacement.changes).toHaveLength(2);
+        replacement.scope = 'selection';
+        expect(replacement.occurrences).toBe(1);
+        replacement.apply();
+        expect(log.allMessages.map((message) => message.content)).toEqual([
+            '新',
+            '乙',
+        ]);
+        replacement.scope = 'project';
+        expect(replacement.feedback).toBe('');
+        replacement.apply();
+        expect(log.allMessages.map((message) => message.content)).toEqual([
+            '新',
+            '新',
         ]);
     });
 

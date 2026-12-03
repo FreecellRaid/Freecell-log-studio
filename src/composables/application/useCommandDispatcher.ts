@@ -99,9 +99,7 @@ export function useCommandDispatcher() {
                 .filter((message) => selected.has(message.messageId))
                 .map((message) => message.messageId);
             useReplacementStore().open(
-                selectedIds.length
-                    ? selectedIds
-                    : logStore.allMessages.map((message) => message.messageId),
+                selectedIds,
                 commandArea === 'search' ? 'search' : 'scene',
                 {
                     content:
@@ -113,7 +111,6 @@ export function useCommandDispatcher() {
                             ? searchStore.filter.note.trim()
                             : '',
                 },
-                selectedIds.length ? 'selection' : 'project',
             );
             return;
         }

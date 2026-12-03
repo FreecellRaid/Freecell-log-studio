@@ -10,8 +10,12 @@ export const useReplacementStore = defineStore('replacement', () => {
     const log = useLogStore();
     const editorDialogs = useDialogStore();
     const commands = useLogCommands();
-    const targetIds = ref<string[]>([]);
+    const selectionIds = shallowRef<string[]>([]);
+    const projectIds = shallowRef<string[]>([]);
     const scope = ref<'selection' | 'project'>('selection');
+    const targetIds = computed(() =>
+        scope.value === 'selection' ? selectionIds.value : projectIds.value,
+    );
     const source = ref<'search' | 'scene'>('scene');
     const options = reactive<ReplacementOptions>({
         field: 'content',
@@ -23,7 +27,7 @@ export const useReplacementStore = defineStore('replacement', () => {
     const originalDocuments = shallowRef<LogDocument[] | null>(null);
     const feedback = ref('');
     watch(
-        options,
+        [scope, options],
         () => {
             feedback.value = '';
         },
@@ -51,11 +55,11 @@ export const useReplacementStore = defineStore('replacement', () => {
         ids: string[],
         from: 'search' | 'scene',
         defaults: { content: string; note: string },
-        targetScope: 'selection' | 'project' = 'selection',
     ) {
-        targetIds.value = [...new Set(ids)];
+        selectionIds.value = [...new Set(ids)];
+        projectIds.value = log.allMessages.map((message) => message.messageId);
         source.value = from;
-        scope.value = targetScope;
+        scope.value = ids.length ? 'selection' : 'project';
         originalProject.value = log.projectId;
         originalDocuments.value = log.documents;
         options.field = !defaults.content && defaults.note ? 'note' : 'content';
@@ -67,7 +71,8 @@ export const useReplacementStore = defineStore('replacement', () => {
     }
 
     function reset() {
-        targetIds.value = [];
+        selectionIds.value = [];
+        projectIds.value = [];
         originalDocuments.value = null;
     }
 

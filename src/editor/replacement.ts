@@ -1,8 +1,9 @@
+import { planQuoteRepair, type QuoteEdit } from './quoteRepair';
 import type { Message } from '@/types/log';
 
 export interface ReplacementOptions {
     field: 'content' | 'note';
-    mode: 'text' | 'whole';
+    mode: 'text' | 'whole' | 'quotes';
     find: string;
     replacement: string;
 }
@@ -12,6 +13,7 @@ export interface ReplacementChange {
     before: string;
     after: string;
     occurrences: number;
+    quoteEdits?: QuoteEdit[];
 }
 
 export interface ReplacementPreviewSegment {
@@ -22,7 +24,28 @@ export interface ReplacementPreviewSegment {
 export function buildReplacementPreview(
     before: string,
     options: ReplacementOptions,
+    quoteEdits?: QuoteEdit[],
 ): { before: ReplacementPreviewSegment[]; after: ReplacementPreviewSegment[] } {
+    if (options.mode === 'quotes') {
+        const original: ReplacementPreviewSegment[] = [];
+        const replaced: ReplacementPreviewSegment[] = [];
+        let cursor = 0;
+        function appendUnchanged(end: number) {
+            if (end === cursor) return;
+            const segment = { text: before.slice(cursor, end), changed: false };
+            original.push(segment);
+            replaced.push(segment);
+        }
+        for (const { index, replacement } of quoteEdits ??
+            planQuoteRepair(before)) {
+            appendUnchanged(index);
+            original.push({ text: before[index]!, changed: true });
+            replaced.push({ text: replacement, changed: true });
+            cursor = index + 1;
+        }
+        appendUnchanged(before.length);
+        return { before: original, after: replaced };
+    }
     if (options.mode === 'whole' || !options.find) {
         return {
             before: [{ text: before, changed: false }],
@@ -58,6 +81,22 @@ export function planReplacement(
     if (options.mode === 'text' && !options.find) return [];
     return messages.flatMap((message) => {
         const before = message[options.field] ?? '';
+        if (options.mode === 'quotes') {
+            const quoteEdits = planQuoteRepair(before);
+            if (!quoteEdits.length) return [];
+            const characters = before.split('');
+            for (const { index, replacement } of quoteEdits)
+                characters[index] = replacement;
+            return [
+                {
+                    messageId: message.messageId,
+                    before,
+                    after: characters.join(''),
+                    occurrences: quoteEdits.length,
+                    quoteEdits,
+                },
+            ];
+        }
         const parts = options.mode === 'text' ? before.split(options.find) : [];
         const after =
             options.mode === 'whole'
