@@ -9,55 +9,35 @@
         <div class="replacement-form">
             <fieldset :disabled="store.stale">
                 <div class="options-row">
-                    <div class="option-group">
-                        <span id="replacement-scope-label">
-                            替换区域（{{ store.messages.length }} 条）
-                        </span>
-                        <RadioGroupRoot
+                    <label>
+                        替换区域（{{ store.messages.length }} 条）
+                        <PopoverSelect
                             v-model="store.scope"
-                            class="radio-group"
-                            orientation="horizontal"
-                            aria-labelledby="replacement-scope-label"
                             :disabled="store.stale"
-                        >
-                            <ToggleButton
-                                :model-value="store.scope"
-                                value="project"
-                            >
-                                全文
-                            </ToggleButton>
-                            <ToggleButton
-                                :model-value="store.scope"
-                                value="selection"
-                            >
-                                选区
-                            </ToggleButton>
-                        </RadioGroupRoot>
-                    </div>
-                    <div class="option-group">
-                        <span id="replacement-field-label">替换位置</span>
-                        <RadioGroupRoot
+                            aria-label="替换区域"
+                            :options="
+                                [
+                                    { value: 'project', label: '全文' },
+                                    { value: 'selection', label: '选区' },
+                                ] as const
+                            "
+                        />
+                    </label>
+                    <label>
+                        替换位置
+                        <PopoverSelect
                             v-model="store.options.field"
-                            class="radio-group"
-                            orientation="horizontal"
-                            aria-labelledby="replacement-field-label"
                             :disabled="store.stale || !store.messages.length"
+                            aria-label="替换位置"
                             @update:model-value="updateFind"
-                        >
-                            <ToggleButton
-                                :model-value="store.options.field"
-                                value="content"
-                            >
-                                内容
-                            </ToggleButton>
-                            <ToggleButton
-                                :model-value="store.options.field"
-                                value="note"
-                            >
-                                备注
-                            </ToggleButton>
-                        </RadioGroupRoot>
-                    </div>
+                            :options="
+                                [
+                                    { value: 'content', label: '内容' },
+                                    { value: 'note', label: '备注' },
+                                ] as const
+                            "
+                        />
+                    </label>
                     <label>
                         替换方式
                         <PopoverSelect
@@ -74,32 +54,29 @@
                         />
                     </label>
                 </div>
-                <div v-if="store.options.mode !== 'quotes'">
-                    <label>
-                        查找文本
-                        <textarea
-                            v-model="store.options.find"
-                            data-autofocus
-                            rows="2"
-                            placeholder="请输入要替换的文本，区分大小写"
-                        />
-                    </label>
-                    <label>
-                        {{
-                            store.options.mode === 'whole'
-                                ? '统一设置为'
-                                : '替换为'
-                        }}
-                        <textarea
-                            v-model="store.options.replacement"
-                            :data-autofocus="
-                                store.options.mode === 'whole' ? '' : undefined
-                            "
-                            rows="3"
-                            placeholder="请输入替换后的文本，留空表示删除"
-                        />
-                    </label>
-                </div>
+
+                <label v-if="store.options.mode !== 'quotes'">
+                    查找文本
+                    <textarea
+                        v-model="store.options.find"
+                        data-autofocus
+                        rows="2"
+                        placeholder="请输入要替换的文本，区分大小写"
+                    />
+                </label>
+                <label v-if="store.options.mode !== 'quotes'">
+                    {{
+                        store.options.mode === 'whole' ? '统一设置为' : '替换为'
+                    }}
+                    <textarea
+                        v-model="store.options.replacement"
+                        :data-autofocus="
+                            store.options.mode === 'whole' ? '' : undefined
+                        "
+                        rows="3"
+                        placeholder="请输入替换后的文本，留空表示删除"
+                    />
+                </label>
             </fieldset>
             <div v-if="store.stale" role="alert">
                 工作区已变化，请关闭弹窗后重新选择消息
@@ -113,7 +90,7 @@
             </div>
             <div v-if="store.feedback" role="status">{{ store.feedback }}</div>
             <template v-if="store.messages.length && !store.stale">
-                <div aria-live="polite">
+                <div aria-live="polite" class="result-summary">
                     将修改 {{ store.changes.length }} 条消息，共
                     {{ store.occurrences }} 处
                 </div>
@@ -212,8 +189,6 @@
 </template>
 
 <script setup lang="ts">
-import { RadioGroupRoot } from 'reka-ui';
-import ToggleButton from '@/components/common/ToggleButton.vue';
 import PopoverSelect from '@/components/common/PopoverSelect.vue';
 import { useDialogStore } from '@/stores/ui/dialogStore';
 
@@ -293,18 +268,6 @@ label {
 }
 .options-row > * {
     flex: 1 1 150px;
-}
-.option-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.radio-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
 }
 textarea {
     box-sizing: border-box;
@@ -398,5 +361,9 @@ summary:focus-visible,
 button:focus-visible {
     outline: 1px solid var(--active-accent);
     outline-offset: -1px;
+}
+.result-summary {
+    margin-top: 4px;
+    color: var(--text-muted);
 }
 </style>

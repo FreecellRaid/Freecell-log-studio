@@ -203,13 +203,7 @@
             @dblclick="resetFilterHeight"
         ></div>
 
-        <div
-            class="search-summary"
-            v-if="
-                searchStore.searchResults.length > 0 ||
-                searchStore.hasActiveFilter
-            "
-        >
+        <div class="search-summary">
             <span class="count-text">
                 找到 {{ searchStore.searchResults.length }} 条消息
             </span>
