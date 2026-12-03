@@ -10,7 +10,9 @@
             <fieldset :disabled="store.stale || !store.messages.length">
                 <div class="options-row">
                     <label>
-                        替换位置 (已选中{{ store.messages.length }} 条)
+                        替换位置（{{
+                            store.scope === 'project' ? '全文，共' : '已选中'
+                        }}{{ store.messages.length }} 条）
                         <PopoverSelect
                             v-model="store.options.field"
                             @update:model-value="updateFind"
@@ -66,7 +68,7 @@
                 工作区已变化，请关闭弹窗后重新选择消息
             </div>
             <div v-else-if="!store.messages.length">
-                当前无选中消息，请关闭弹窗后选中消息再进行替换
+                当前作用范围内没有可替换的消息
             </div>
             <div v-if="store.feedback" role="status">{{ store.feedback }}</div>
             <template v-if="store.messages.length && !store.stale">

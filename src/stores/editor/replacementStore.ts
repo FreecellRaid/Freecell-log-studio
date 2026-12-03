@@ -11,6 +11,7 @@ export const useReplacementStore = defineStore('replacement', () => {
     const editorDialogs = useDialogStore();
     const commands = useLogCommands();
     const targetIds = ref<string[]>([]);
+    const scope = ref<'selection' | 'project'>('selection');
     const source = ref<'search' | 'scene'>('scene');
     const options = reactive<ReplacementOptions>({
         field: 'content',
@@ -50,9 +51,11 @@ export const useReplacementStore = defineStore('replacement', () => {
         ids: string[],
         from: 'search' | 'scene',
         defaults: { content: string; note: string },
+        targetScope: 'selection' | 'project' = 'selection',
     ) {
         targetIds.value = [...new Set(ids)];
         source.value = from;
+        scope.value = targetScope;
         originalProject.value = log.projectId;
         originalDocuments.value = log.documents;
         options.field = !defaults.content && defaults.note ? 'note' : 'content';
@@ -85,6 +88,7 @@ export const useReplacementStore = defineStore('replacement', () => {
     return {
         targetIds,
         source,
+        scope,
         options,
         stale,
         messages,

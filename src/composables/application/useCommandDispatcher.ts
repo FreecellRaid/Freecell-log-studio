@@ -84,21 +84,25 @@ export function useCommandDispatcher() {
         }
 
         if (command === 'replace') {
-            if (commandArea !== 'search' && commandArea !== 'scene') return;
             const selected = activeContext.selectedMessageIds.value;
             const candidates =
                 commandArea === 'search'
                     ? searchStore.searchResults
-                    : getVisibleMessages(
-                          logStore.findChunkById(originalId)?.messages ?? [],
-                          useStyleStore().viewSettings,
-                          useUiStore().showHidden,
-                      );
+                    : commandArea === 'scene'
+                      ? getVisibleMessages(
+                            logStore.findChunkById(originalId)?.messages ?? [],
+                            useStyleStore().viewSettings,
+                            useUiStore().showHidden,
+                        )
+                      : [];
+            const selectedIds = candidates
+                .filter((message) => selected.has(message.messageId))
+                .map((message) => message.messageId);
             useReplacementStore().open(
-                candidates
-                    .filter((message) => selected.has(message.messageId))
-                    .map((message) => message.messageId),
-                commandArea,
+                selectedIds.length
+                    ? selectedIds
+                    : logStore.allMessages.map((message) => message.messageId),
+                commandArea === 'search' ? 'search' : 'scene',
                 {
                     content:
                         commandArea === 'search' && !searchStore.contentRegex
@@ -109,6 +113,7 @@ export function useCommandDispatcher() {
                             ? searchStore.filter.note.trim()
                             : '',
                 },
+                selectedIds.length ? 'selection' : 'project',
             );
             return;
         }

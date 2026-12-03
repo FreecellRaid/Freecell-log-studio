@@ -5,6 +5,7 @@ import { useEditorNavigation } from '@/composables/application/useEditorNavigati
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 import { useDialogStore } from '@/stores/ui/dialogStore';
 import { useMessageRevealStore } from '@/stores/editor/messageRevealStore';
+import { useHistoryStore } from '@/stores/editor/historyStore';
 import { useLogStore } from '@/stores/project/logStore';
 import { useSelectionStore } from '@/stores/editor/selectionStore';
 import { useSearchStore } from '@/stores/editor/searchStore';
@@ -120,6 +121,80 @@ describe('explicit command context', () => {
         expect(useReplacementStore().targetIds).toEqual([
             left.messages[0].messageId,
         ]);
+        expect(useDialogStore().top).toBe('replace');
+    });
+
+    it('defaults to the whole project when the focused scene has no selection, ignoring historical selections', () => {
+        const { log, left, right } = setupScenes();
+        useSelectionStore().select(
+            { kind: 'scene', chunkId: left.chunkId },
+            'message',
+            [left.messages[0].messageId],
+        );
+        right.messages[0].content = '甲右';
+        useCommandDispatcher().dispatch('replace');
+        const replacement = useReplacementStore();
+        expect(replacement.scope).toBe('project');
+        expect(replacement.targetIds).toEqual(
+            log.allMessages.map((message) => message.messageId),
+        );
+        expect(
+            useSelectionStore().getSelectedIds(
+                { kind: 'scene', chunkId: right.chunkId },
+                'message',
+            ).size,
+        ).toBe(0);
+        replacement.options.find = '甲';
+        replacement.options.replacement = '新';
+        replacement.apply();
+        expect(log.allMessages.map((message) => message.content)).toEqual([
+            '新',
+            '新右',
+        ]);
+        useHistoryStore().undo();
+        expect(log.allMessages.map((message) => message.content)).toEqual([
+            '甲',
+            '甲右',
+        ]);
+    });
+
+    it('uses the whole project without a search selection, even when the search results are filtered', () => {
+        const { log, navigation } = setupScenes();
+        navigation.openPanel('search');
+        useSearchStore().quickSearch = '甲';
+        useCommandDispatcher().dispatch('replace');
+        expect(useReplacementStore().targetIds).toEqual(
+            log.allMessages.map((message) => message.messageId),
+        );
+        expect(useReplacementStore().scope).toBe('project');
+        expect(useReplacementStore().options.find).toBe('甲');
+    });
+
+    it('keeps a focused search selection as the replacement scope', () => {
+        const { left, navigation } = setupScenes();
+        navigation.openPanel('search');
+        useSearchStore().quickSearch = '甲';
+        useSelectionStore().select({ kind: 'search' }, 'message', [
+            left.messages[0].messageId,
+        ]);
+        useCommandDispatcher().dispatch('replace');
+        expect(useReplacementStore().scope).toBe('selection');
+        expect(useReplacementStore().targetIds).toEqual([
+            left.messages[0].messageId,
+        ]);
+    });
+
+    it('opens project replacement from an area without a message selection scope', () => {
+        const { log } = setupScenes();
+        useCommandContextStore().activate({
+            area: 'panel',
+            panel: 'inspector',
+        });
+        useCommandDispatcher().dispatch('replace');
+        expect(useReplacementStore().scope).toBe('project');
+        expect(useReplacementStore().targetIds).toEqual(
+            log.allMessages.map((message) => message.messageId),
+        );
         expect(useDialogStore().top).toBe('replace');
     });
 
