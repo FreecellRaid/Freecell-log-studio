@@ -388,12 +388,12 @@
 </template>
 
 <script setup lang="ts">
-import ColorPicker from '@/components/common/ColorPicker.vue';
-import NumberInput from '@/components/common/NumberInput.vue';
-import PopoverSelect from '@/components/common/PopoverSelect.vue';
+import ColorPicker from '@/components/common/input/ColorPicker.vue';
+import NumberInput from '@/components/common/input/NumberInput.vue';
+import PopoverSelect from '@/components/common/input/PopoverSelect.vue';
 import MultiTagSelect, {
     type SelectOption,
-} from '@/components/common/MultiTagSelect.vue';
+} from '@/components/common/input/MultiTagSelect.vue';
 import { buildIdentityStats } from '@/editor/identity';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 
@@ -408,7 +408,7 @@ import type { ColorMode, StyleRule } from '@/types/style';
 import type { MessageFilter } from '@/types/log';
 import { matchesMessageFilter } from '@/editor/filter';
 import { vClickOutside } from '@/directives/clickOutside';
-import ToggleButton from '@/components/common/ToggleButton.vue';
+import ToggleButton from '@/components/common/button/ToggleButton.vue';
 
 const expanded = defineModel<boolean>('expanded', { default: true });
 

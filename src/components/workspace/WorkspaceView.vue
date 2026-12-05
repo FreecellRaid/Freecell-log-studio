@@ -10,8 +10,12 @@
 import { computed, defineAsyncComponent } from 'vue';
 import type { WorkspacePane } from '@/types/editorLayout';
 const props = defineProps<{ pane: WorkspacePane }>();
-const ChunkView = defineAsyncComponent(() => import('./ChunkView.vue'));
-const ExportPreview = defineAsyncComponent(() => import('./ExportPreview.vue'));
+const ChunkView = defineAsyncComponent(
+    () => import('@/components/workspace/chunkView/ChunkView.vue'),
+);
+const ExportPreview = defineAsyncComponent(
+    () => import('@/components/workspace/exportPreview/ExportPreview.vue'),
+);
 const HelpView = defineAsyncComponent(() => import('./HelpView.vue'));
 const DefaultView = defineAsyncComponent(() => import('./DefaultView.vue'));
 const originalId = computed(() =>

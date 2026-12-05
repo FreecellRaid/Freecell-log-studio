@@ -120,7 +120,7 @@
     </ModalDialog>
 </template>
 <script setup lang="ts">
-import NumberInput from '@/components/common/NumberInput.vue';
+import NumberInput from '@/components/common/input/NumberInput.vue';
 import { imageResourceText } from '@/data/imageResourceText';
 import { normalizeImageUrl } from '@/utils/imageUrl';
 import { ref, computed, watch, onUnmounted } from 'vue';

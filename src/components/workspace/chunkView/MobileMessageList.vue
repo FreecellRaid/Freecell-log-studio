@@ -129,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import SceneBoundary from './SceneBoundary.vue';
+import SceneBoundary from './ChunkBoundary.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import MessageDisplay from '@/components/common/MessageDisplay.vue';
 import { useImageInsertStore } from '@/stores/editor/imageInsertStore';

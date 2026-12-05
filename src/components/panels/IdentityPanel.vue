@@ -95,8 +95,8 @@
 </template>
 
 <script setup lang="ts">
-import ColorPicker from '@/components/common/ColorPicker.vue';
-import PopoverSelect from '@/components/common/PopoverSelect.vue';
+import ColorPicker from '@/components/common/input/ColorPicker.vue';
+import PopoverSelect from '@/components/common/input/PopoverSelect.vue';
 import { ref, computed } from 'vue';
 import { ChevronRight, IdCard, UserRound } from '@lucide/vue';
 import { useStyleStore } from '@/stores/project/styleStore';

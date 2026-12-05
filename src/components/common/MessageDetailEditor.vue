@@ -96,10 +96,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import EditableNameSelect from '@/components/common/EditableNameSelect.vue';
+import EditableNameSelect from '@/components/common/input/EditableSelect.vue';
 import { useLogStore } from '@/stores/project/logStore';
-import PopoverSelect from '@/components/common/PopoverSelect.vue';
-import ToggleButton from '@/components/common/ToggleButton.vue';
+import PopoverSelect from '@/components/common/input/PopoverSelect.vue';
+import ToggleButton from '@/components/common/button/ToggleButton.vue';
 import MessageImages from '@/components/common/MessageImages.vue';
 
 import type { Message, RoleType } from '@/types/log';

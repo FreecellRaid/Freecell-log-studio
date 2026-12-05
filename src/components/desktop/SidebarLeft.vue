@@ -155,7 +155,7 @@ import ExportFormatPanel from '@/components/panels/ExportFormatPanel.vue';
 import ColoringPanel from '@/components/panels/ColoringPanel.vue';
 import ResourcePanel from '@/components/panels/ResourcePanel.vue';
 import SearchPanel from '@/components/panels/SearchPanel.vue';
-import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue';
+import ThemeToggleButton from '@/components/common/button/ThemeToggleButton.vue';
 
 const SettingsPopover = defineAsyncComponent(
     () => import('@/components/popovers/SettingsPopover.vue'),

@@ -58,7 +58,7 @@ import { onMounted, ref } from 'vue';
 import type { Message } from '@/types/log';
 import DesktopMessageActions from './DesktopMessageActions.vue';
 import MessageDisplay from '@/components/common/MessageDisplay.vue';
-import EditableNameSelect from '@/components/common/EditableNameSelect.vue';
+import EditableNameSelect from '@/components/common/input/EditableSelect.vue';
 import { useUiStore } from '@/stores/ui/uiStore';
 import { vClickOutside } from '@/directives/clickOutside';
 const props = defineProps<{

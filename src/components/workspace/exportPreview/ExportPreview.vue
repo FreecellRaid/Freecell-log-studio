@@ -79,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import WorkspaceViewFrame from './WorkspaceViewFrame.vue';
+import WorkspaceViewFrame from '@/components/workspace/WorkspaceViewFrame.vue';
 import { computed, reactive, watch, toValue, type MaybeRefOrGetter } from 'vue';
 import { Eye } from '@lucide/vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';

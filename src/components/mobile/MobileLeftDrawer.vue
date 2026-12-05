@@ -215,8 +215,8 @@ import { RadioGroupRoot } from 'reka-ui';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
 import { ref } from 'vue';
-import ToggleButton from '@/components/common/ToggleButton.vue';
-import ThemeToggleButton from '@/components/common/ThemeToggleButton.vue';
+import ToggleButton from '@/components/common/button/ToggleButton.vue';
+import ThemeToggleButton from '@/components/common/button/ThemeToggleButton.vue';
 import {
     AtSign,
     BookOpen,

@@ -189,7 +189,7 @@
 </template>
 
 <script setup lang="ts">
-import PopoverSelect from '@/components/common/PopoverSelect.vue';
+import PopoverSelect from '@/components/common/input/PopoverSelect.vue';
 import { useDialogStore } from '@/stores/ui/dialogStore';
 
 import { computed, onUnmounted } from 'vue';

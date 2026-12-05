@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import WorkspaceViewFrame from './WorkspaceViewFrame.vue';
+import WorkspaceViewFrame from '@/components/workspace/WorkspaceViewFrame.vue';
 import {
     defineAsyncComponent,
     computed,
@@ -56,10 +56,10 @@ import { getVisibleMessages } from '@/editor/messageVisibility';
 import { useUiStore } from '@/stores/ui/uiStore';
 
 const DesktopMessageList = defineAsyncComponent(
-    () => import('@/components/workspace/DesktopMessageList.vue'),
+    () => import('@/components/workspace/chunkView/DesktopMessageActions.vue'),
 );
 const MobileMessageList = defineAsyncComponent(
-    () => import('@/components/workspace/MobileMessageList.vue'),
+    () => import('@/components/workspace/chunkView/MobileMessageList.vue'),
 );
 const props = defineProps<{ paneId: string; originalId: string }>();
 const { isMobile } = useResponsiveMode();

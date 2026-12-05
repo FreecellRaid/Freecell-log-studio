@@ -135,13 +135,13 @@ import { computed, nextTick, ref } from 'vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
-import SceneBoundary from './SceneBoundary.vue';
+import SceneBoundary from './ChunkBoundary.vue';
 import InlineMessageEditor from './InlineMessageEditor.vue';
 import {
     useInlineEditorPlacement,
     type MessageScroller,
 } from '@/composables/interaction/useInlineEditorPlacement';
-import MessageItem from '@/components/workspace/MessageItem.vue';
+import MessageItem from '@/components/workspace/chunkView/MessageItem.vue';
 import { useSelectionContext } from '@/composables/application/useSelectionContext';
 import { useMessageReveal } from '@/composables/application/useMessageReveal';
 import { useMessageDragDrop } from '@/composables/interaction/useDragDrop';
