@@ -40,9 +40,11 @@
                         :value="name"
                         class="name-option"
                     >
-                        <span class="item-label" :title="name">{{ name }}</span>
+                        <span class="select-option-label" :title="name">
+                            {{ name }}
+                        </span>
                         <Check
-                            class="check-icon"
+                            class="select-option-check"
                             :class="{ 'is-checked': name === modelValue }"
                         />
                     </ComboboxItem>
@@ -219,22 +221,6 @@ function handleFocusOut(event: FocusEvent) {
 }
 .name-option[data-highlighted] {
     background: var(--hover-bg);
-}
-.item-label {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.check-icon {
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    color: transparent;
-}
-.check-icon.is-checked {
-    color: var(--active-accent);
 }
 .empty-option {
     padding: 5px 8px;

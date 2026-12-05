@@ -7,7 +7,7 @@
             @update:model-value="selectKey"
         >
             <SelectTrigger v-bind="$attrs" class="select-trigger">
-                <SelectValue class="trigger-label">
+                <SelectValue class="select-option-label">
                     {{ selectedLabel }}
                 </SelectValue>
                 <ChevronDown class="chevron" />
@@ -30,13 +30,16 @@
                             :text-value="item.label"
                             class="dropdown-item"
                         >
-                            <span class="item-label" :title="item.label">
+                            <span
+                                class="select-option-label"
+                                :title="item.label"
+                            >
                                 <SelectItemText>
                                     {{ item.label }}
                                 </SelectItemText>
                             </span>
                             <Check
-                                class="check-icon"
+                                class="select-option-check"
                                 :class="{
                                     'is-checked': index === selectedIndex,
                                 }"
@@ -149,14 +152,6 @@ onMounted(() => {
     border-color: var(--active-accent);
 }
 
-.trigger-label {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .chevron {
     flex-shrink: 0;
     width: 14px;
@@ -197,25 +192,6 @@ onMounted(() => {
 
 .dropdown-item[data-highlighted] {
     background: var(--hover-bg);
-}
-
-.check-icon {
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    color: transparent;
-}
-
-.check-icon.is-checked {
-    color: var(--active-accent);
-}
-
-.item-label {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 :global(.popover-select-viewport) {

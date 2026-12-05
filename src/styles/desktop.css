@@ -1,0 +1,54 @@
+/* 中间三栏容器 */
+.middle-section {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+}
+
+/* 最外层容器 */
+.ide-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.top-bar {
+    height: 40px;
+    display: flex;
+    color: var(--text-primary);
+    align-items: center;
+    padding: 0 12px;
+    background-color: var(--bg-topbar);
+    border-bottom: 1px solid var(--border-color);
+    z-index: 10;
+}
+
+.sidebar-left {
+    border-right: 1px solid var(--border-color);
+}
+
+.sidebar-right {
+    background-color: var(--bg-sidebar);
+    border-left: 1px solid var(--border-color);
+    flex-shrink: 0;
+    position: relative;
+}
+
+.workspace {
+    flex: 1;
+    background-color: var(--bg-workspace);
+    overflow-y: auto;
+    position: relative;
+}
+
+.desktop-statusbar {
+    height: 16px;
+    background-color: var(--bg-statusbar);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 12px;
+}

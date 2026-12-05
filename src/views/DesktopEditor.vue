@@ -16,7 +16,7 @@
             </aside>
         </main>
 
-        <footer class="status-bar">
+        <footer class="desktop-statusbar">
             <StatusBar />
         </footer>
     </div>

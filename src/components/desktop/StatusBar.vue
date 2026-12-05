@@ -227,6 +227,7 @@ const currentSelectedIndex = computed<number | null>(function () {
 
 <style scoped>
 .status-bar {
+    padding: 0 10px;
     width: 100%;
     height: 100%;
     background-color: var(--bg-statusbar);

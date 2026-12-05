@@ -297,12 +297,6 @@ function handleClearAll() {
     height: 14px;
 }
 
-.top-bar {
-    display: flex;
-    align-items: center;
-    padding: 0 12px;
-}
-
 .project-name {
     display: flex;
     align-items: center;

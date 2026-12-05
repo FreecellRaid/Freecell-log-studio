@@ -210,7 +210,7 @@
             <div class="search-actions">
                 <button
                     type="button"
-                    class="action-button"
+                    class="panel-action-button"
                     title="替换选中消息"
                     aria-label="替换选中消息"
                     @click="openReplacement"
@@ -218,7 +218,7 @@
                     <Replace class="ui-icon" />
                 </button>
                 <button
-                    class="action-button"
+                    class="panel-action-button"
                     :disabled="searchStore.searchResults.length === 0"
                     @click="selectAllMatches"
                     title="全选"
@@ -226,7 +226,7 @@
                     <SquareCheckBig class="ui-icon" />
                 </button>
                 <button
-                    class="action-button action-button-warning"
+                    class="panel-action-button action-button-warning"
                     :disabled="
                         activeContext.selectedMessageIds.value.size === 0
                     "
@@ -302,7 +302,7 @@
                             </div>
                             <button
                                 type="button"
-                                class="action-button result-jump"
+                                class="panel-action-button result-jump"
                                 title="跳转到此消息"
                                 aria-label="跳转到此消息"
                                 @click.stop="jumpToMessage(msg.messageId)"
@@ -773,21 +773,5 @@ const truncate = (str: string, len: number) => {
 .ui-icon {
     width: 16px;
     height: 16px;
-}
-
-.action-button {
-    background: none;
-    border: none;
-    padding: 4px;
-    cursor: pointer;
-    border-radius: 4px;
-    color: var(--icon-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.action-button:hover {
-    background: var(--hover-bg);
 }
 </style>

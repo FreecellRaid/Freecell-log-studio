@@ -52,10 +52,10 @@
                         @click="selectItem(item)"
                     >
                         <Check
-                            class="check-icon"
+                            class="select-option-check"
                             :class="{ 'is-checked': isSelected(item.label) }"
                         />
-                        <span class="item-label" :title="item.label">
+                        <span class="select-option-label" :title="item.label">
                             {{ item.label }}
                         </span>
                         <span v-if="item.isCustom" class="item-custom-hint">
@@ -485,25 +485,6 @@ watch(isOpen, (openState) => {
 
 .dropdown-item.is-highlighted {
     background: var(--hover-bg);
-}
-
-.check-icon {
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    color: transparent;
-}
-
-.check-icon.is-checked {
-    color: var(--active-accent);
-}
-
-.item-label {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .item-count {

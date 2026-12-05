@@ -12,7 +12,7 @@
         <div class="resource-toolbar">
             <span>已选 {{ panel.selectedCount }} 项</span>
             <button
-                class="action-button"
+                class="panel-action-button"
                 :disabled="!panel.selectedCount || panel.preparing"
                 :title="imageResourceText.actions.batchDownloadTitle"
                 @click="panel.downloadSelected"
@@ -25,7 +25,7 @@
                 }}
             </button>
             <button
-                class="action-button"
+                class="panel-action-button"
                 :disabled="!panel.resources.length"
                 title="全选"
                 @click="panel.selectAll"
@@ -33,7 +33,7 @@
                 <SquareCheckBig class="ui-icon" />
             </button>
             <button
-                class="action-button"
+                class="panel-action-button"
                 :disabled="!panel.selectedCount"
                 title="删除选中资源的所有引用"
                 @click="panel.deleteSelected"
@@ -224,20 +224,5 @@ function resourceState(id: string) {
 .ui-icon {
     width: 16px;
     height: 16px;
-}
-
-.action-button {
-    background: none;
-    border: none;
-    padding: 4px;
-    cursor: pointer;
-    border-radius: 4px;
-    color: var(--icon-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.action-button:hover {
-    background: var(--hover-bg);
 }
 </style>
