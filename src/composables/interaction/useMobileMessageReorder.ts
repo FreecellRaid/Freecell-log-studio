@@ -8,16 +8,19 @@ import {
 import type { Chunk, Message } from '@/types/log';
 import { useLogCommands } from '@/stores/project/logCommands';
 
+type Direction = 'previous' | 'next';
 type DropTarget = { messageId: string; position: 'before' | 'after' };
 
 export function useMobileMessageReorder(options: {
     chunk: MaybeRefOrGetter<Chunk>;
+    adjacent: (direction: Direction) => Chunk | undefined;
     messages: MaybeRefOrGetter<Message[]>;
     container: MaybeRefOrGetter<HTMLElement | null>;
 }) {
     const commands = useLogCommands();
     const draggedId = ref<string | null>(null);
     const dropTarget = ref<DropTarget | null>(null);
+    const boundary = ref<Direction | null>(null);
     let pointer: {
         id: number;
         startX: number;
@@ -31,6 +34,20 @@ export function useMobileMessageReorder(options: {
     function updateTarget() {
         const container = toValue(options.container);
         if (!container || !pointer) return;
+        const edge = document
+            .elementFromPoint(pointer.x, pointer.y)
+            ?.closest<HTMLElement>('[data-scene-boundary]');
+        const direction = edge?.dataset.sceneBoundary;
+        boundary.value = null;
+        if (
+            edge &&
+            container.contains(edge) &&
+            (direction === 'previous' || direction === 'next')
+        ) {
+            if (options.adjacent(direction)) boundary.value = direction;
+            dropTarget.value = null;
+            return;
+        }
         const visibleIds = new Set(
             toValue(options.messages).map((message) => message.messageId),
         );
@@ -88,6 +105,7 @@ export function useMobileMessageReorder(options: {
     }
 
     function cancel() {
+        boundary.value = null;
         pointer = null;
         hasMoved = false;
         draggedId.value = null;
@@ -98,8 +116,7 @@ export function useMobileMessageReorder(options: {
 
     function onTouchStart(event: TouchEvent, messageId: string) {
         cancel();
-        if (event.touches.length !== 1 || toValue(options.messages).length < 2)
-            return;
+        if (event.touches.length !== 1) return;
         const touch = event.touches[0];
         pointer = {
             id: touch.identifier,
@@ -159,6 +176,19 @@ export function useMobileMessageReorder(options: {
             touch.clientY >= rect.top &&
             touch.clientY <= rect.bottom;
         const chunk = toValue(options.chunk);
+        if (hasMoved && inside && sourceId && boundary.value) {
+            const direction = boundary.value;
+            const adjacent = options.adjacent(direction);
+            cancel();
+            if (adjacent)
+                commands.moveMessages(
+                    [sourceId],
+                    chunk.chunkId,
+                    adjacent.chunkId,
+                    direction === 'previous' ? adjacent.messages.length : 0,
+                );
+            return;
+        }
         const index = chunk.messages.findIndex(
             (message) => message.messageId === target?.messageId,
         );
@@ -185,6 +215,7 @@ export function useMobileMessageReorder(options: {
     );
     onScopeDispose(cancel);
     return {
+        boundary,
         draggedId,
         dropTarget,
         onTouchStart,

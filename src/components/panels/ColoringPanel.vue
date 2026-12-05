@@ -163,7 +163,6 @@ onUnmounted(stopResize);
     min-height: 32px;
     border-top: 1px solid var(--border-color);
     padding: 8px 12px;
-    background-color: var(--bg-secondary);
     color: var(--text-primary);
     font-size: 13px;
     font-weight: 500;

@@ -614,7 +614,6 @@ const clearIds = (rule: StyleRule) => {
     display: flex;
     align-items: center;
     padding: 8px 12px;
-    background-color: var(--bg-secondary);
     cursor: pointer;
     user-select: none;
 }

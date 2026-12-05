@@ -175,7 +175,6 @@ function resourceState(id: string) {
 }
 /* 悬浮描边，选区按面板焦点区分背景。 */
 .resource-row:hover {
-    background: var(--bg-secondary);
     outline-offset: -1px;
     outline: 1px solid var(--active-accent);
 }

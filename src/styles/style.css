@@ -5,7 +5,7 @@
     --bg-workspace: #ffffff;
     --bg-statusbar: #e1e1e1;
     --bg-inspector: #ffffff;
-
+    --bg-secondary: #f5f5f5;
     /* 文字颜色 */
     --text-primary: #333333;
     --text-secondary: #999999;
@@ -39,6 +39,7 @@
     --bg-workspace: #2d2d2d;
     --bg-statusbar: #333333;
     --bg-inspector: #2d2d2d;
+    --bg-secondary: #252526;
 
     --text-primary: #f3f3f3;
     --text-secondary: #707070;
@@ -370,6 +371,11 @@ textarea {
 
 .expand-icon.is-expanded {
     transform: rotate(90deg);
+}
+
+.scene-scroll-area {
+    --scene-boundary-height: 40px;
+    --scene-body-min-height: calc(100% - var(--scene-boundary-height));
 }
 
 .view-empty-hint {

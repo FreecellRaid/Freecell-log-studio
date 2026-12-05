@@ -284,7 +284,6 @@ const vFocus = {
     min-width: 0;
     max-width: 100%;
     padding: 2px 6px;
-    background: var(--bg-secondary);
     border-radius: 10px;
     color: var(--text-muted);
     white-space: nowrap;

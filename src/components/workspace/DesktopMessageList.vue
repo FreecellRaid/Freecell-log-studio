@@ -6,81 +6,99 @@
         @dragover.prevent="handleContainerDragOver"
         @drop.prevent="handleContainerDrop"
     >
-        <template v-if="messages.length > 0">
-            <DynamicScroller
-                ref="scrollerRef"
-                :items="messages"
-                :min-item-size="uiStore.compactMessages ? 56 : 95"
-                key-field="messageId"
-                class="scroller"
-            >
-                <template #default="{ item: msg, index, active }">
-                    <DynamicScrollerItem
-                        :item="msg"
-                        :key="msg.messageId"
-                        :active="active"
-                        :size-dependencies="[
-                            msg.content,
-                            msg.images,
-                            uiStore.compactMessages,
-                            msg.messageId === editingMessageId,
-                            msg.messageId === editingMessageId
-                                ? placement.height.value
-                                : null,
-                        ]"
-                        :data-index="index"
-                        class="message-slot"
-                        :class="{
-                            'is-drop-target':
-                                dropIndicatorIndex === index &&
-                                dragDropTool.isDragging.value,
-                        }"
-                    >
-                        <div
-                            v-if="editingMessageId === msg.messageId"
-                            class="message-edit-placeholder"
-                            :data-edit-placeholder="msg.messageId"
-                            :style="{ height: `${placement.height.value}px` }"
-                            aria-hidden="true"
-                        />
-                        <MessageItem
-                            v-else
-                            :message="msg"
-                            :chunk-id="currentChunkId"
-                            :index="index"
-                            :is-selected="
-                                activeContext.selectedMessageIds.value.has(
-                                    msg.messageId,
-                                )
-                            "
-                            :is-active="isViewFocused"
-                            @select="handleMessageSelect"
-                            @dragstart="handleMessageDragStart"
-                            @dragover="handleMessageDragOver($event, index)"
-                            @drop="handleMessageDrop"
-                            @dragend="handleDragEnd"
-                            @action-insert="handleActionInsert(msg)"
-                            @action-merge="handleActionMerge(msg)"
-                            @action-split="handleActionSplit(msg.messageId)"
-                            @action-delete="handleActionDelete(msg.messageId)"
-                            @start-edit="handleStartEdit"
-                        />
-                    </DynamicScrollerItem>
-                </template>
-            </DynamicScroller>
-        </template>
-
-        <div v-else class="view-empty-hint">
-            {{
-                chunk.messages.length
-                    ? '当前筛选下没有可见消息。'
-                    : '该场景目前没有任何消息。'
-            }}
-            <template v-if="!chunk.messages.length">
-                <br />
-                可以从左侧其他场景中拖拽消息到此处。
+        <DynamicScroller
+            ref="scrollerRef"
+            :items="messages"
+            :min-item-size="uiStore.compactMessages ? 56 : 95"
+            key-field="messageId"
+            list-class="scene-message-body"
+            class="scroller scene-scroll-area"
+        >
+            <template #before>
+                <div ref="beforeRef">
+                    <SceneBoundary
+                        direction="previous"
+                        :target="previous"
+                        :pane-id="paneId"
+                    />
+                </div>
             </template>
-        </div>
+            <template #after>
+                <SceneBoundary
+                    direction="next"
+                    :target="next"
+                    :pane-id="paneId"
+                />
+            </template>
+            <template #default="{ item: msg, index, active }">
+                <DynamicScrollerItem
+                    :item="msg"
+                    :key="msg.messageId"
+                    :active="active"
+                    :size-dependencies="[
+                        msg.content,
+                        msg.images,
+                        uiStore.compactMessages,
+                        msg.messageId === editingMessageId,
+                        msg.messageId === editingMessageId
+                            ? placement.height.value
+                            : null,
+                    ]"
+                    :emit-resize="index === 0"
+                    @resize="index === 0 && alignFirstMessage()"
+                    :data-index="index"
+                    class="message-slot"
+                    :class="{
+                        'is-drop-target':
+                            dropIndicatorIndex === index &&
+                            dragDropTool.isDragging.value,
+                    }"
+                >
+                    <div
+                        v-if="editingMessageId === msg.messageId"
+                        class="message-edit-placeholder"
+                        :data-edit-placeholder="msg.messageId"
+                        :style="{ height: `${placement.height.value}px` }"
+                        aria-hidden="true"
+                    />
+                    <MessageItem
+                        v-else
+                        :message="msg"
+                        :chunk-id="currentChunkId"
+                        :index="index"
+                        :is-selected="
+                            activeContext.selectedMessageIds.value.has(
+                                msg.messageId,
+                            )
+                        "
+                        :is-active="isViewFocused"
+                        @select="handleMessageSelect"
+                        @dragstart="handleMessageDragStart"
+                        @dragover="handleMessageDragOver($event, index)"
+                        @drop="handleMessageDrop"
+                        @dragend="handleDragEnd"
+                        @action-insert="handleActionInsert(msg)"
+                        @action-merge="handleActionMerge(msg)"
+                        @action-split="handleActionSplit(msg.messageId)"
+                        @action-delete="handleActionDelete(msg.messageId)"
+                        @start-edit="handleStartEdit"
+                    />
+                </DynamicScrollerItem>
+            </template>
+            <template #empty>
+                <div class="view-empty-hint">
+                    {{
+                        chunk.messages.length
+                            ? '当前筛选下没有可见消息。'
+                            : '该场景目前没有任何消息。'
+                    }}
+                    <template v-if="!chunk.messages.length">
+                        <br />
+                        可以从左侧其他场景中拖拽消息到此处。
+                    </template>
+                </div>
+            </template>
+        </DynamicScroller>
         <div class="message-editor-layer">
             <InlineMessageEditor
                 v-if="editingMessage"
@@ -117,6 +135,7 @@ import { computed, nextTick, ref } from 'vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
+import SceneBoundary from './SceneBoundary.vue';
 import InlineMessageEditor from './InlineMessageEditor.vue';
 import {
     useInlineEditorPlacement,
@@ -136,6 +155,8 @@ import type { Chunk, Message } from '@/types/log';
 const props = defineProps<{
     paneId: string;
     chunk: Chunk;
+    previous?: Chunk;
+    next?: Chunk;
     messages: Message[];
 }>();
 
@@ -168,13 +189,29 @@ const isViewFocused = computed(() =>
 
 const scrollerRef = ref<MessageScroller | null>(null);
 
+const beforeRef = ref<HTMLElement | null>(null);
+function scrollToMessage(index: number) {
+    scrollerRef.value?.scrollToItem(index, {
+        offset: beforeRef.value?.offsetHeight ?? 0,
+    });
+}
+// DynamicScroller corrects scrollTop when it replaces its estimated row height.
+let needsInitialAlignment = props.messages.length > 0;
+async function alignFirstMessage() {
+    await nextTick();
+    if (!needsInitialAlignment) return;
+    needsInitialAlignment = false;
+    scrollToMessage(0);
+}
+
 useMessageReveal({
     paneId: effectivePaneId,
     messages,
     ready: () => Boolean(scrollerRef.value),
     reveal: (index) => {
         if (!scrollerRef.value) return false;
-        scrollerRef.value.scrollToItem(index);
+        needsInitialAlignment = false;
+        scrollToMessage(index);
         return true;
     },
 });
@@ -254,6 +291,7 @@ const editingMessage = computed(
 );
 const placement = useInlineEditorPlacement({
     container: containerRef,
+    before: beforeRef,
     scroller: scrollerRef,
     editor: editorRef,
     messageId: editingMessageId,
@@ -432,6 +470,11 @@ function handleActionDelete(messageId: string) {
     flex: 1;
     height: 100%;
     overflow-anchor: none;
+}
+
+/* The scroller sets an inline min-height to the total virtual row height. */
+.scroller :deep(.scene-message-body) {
+    height: var(--scene-body-min-height);
 }
 
 .message-editor-layer {

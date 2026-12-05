@@ -25,7 +25,10 @@
             v-if="chunk"
             :is="isMobile ? MobileMessageList : DesktopMessageList"
             :pane-id="paneId"
+            :key="chunk.chunkId"
             :chunk="chunk"
+            :previous="siblings[chunk.chunkIndex - 1]"
+            :next="siblings[chunk.chunkIndex + 1]"
             :messages="messages"
         />
         <div v-else class="view-empty-hint">
@@ -60,7 +63,7 @@ const MobileMessageList = defineAsyncComponent(
 );
 const props = defineProps<{ paneId: string; originalId: string }>();
 const { isMobile } = useResponsiveMode();
-const { chunk, messages } = useChunkView(() => props.originalId);
+const { chunk, messages, siblings } = useChunkView(() => props.originalId);
 const navigation = useEditorNavigation();
 const mobileUiStore = useMobileUiStore();
 const editorSessionStore = useEditorSessionStore();
@@ -86,6 +89,11 @@ function useChunkView(chunkId: MaybeRefOrGetter<string>) {
             uiStore.showHidden,
         ),
     );
-    return { chunk, messages };
+    const siblings = computed(() =>
+        chunk.value
+            ? (logStore.findDocumentById(chunk.value.docId)?.chunks ?? [])
+            : [],
+    );
+    return { chunk, messages, siblings };
 }
 </script>

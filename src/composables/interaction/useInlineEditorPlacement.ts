@@ -3,7 +3,7 @@ import { useMutationObserver, useResizeObserver } from '@vueuse/core';
 
 export interface MessageScroller {
     $el?: Element;
-    scrollToItem: (index: number) => void;
+    scrollToItem: (index: number, options?: { offset: number }) => void;
     scrollToBottom: () => void;
     getItemOffset: (index: number) => number;
 }
@@ -12,6 +12,7 @@ export interface MessageScroller {
 export function useInlineEditorPlacement(options: {
     container: Ref<HTMLElement | null>;
     scroller: Ref<MessageScroller | null>;
+    before?: Ref<HTMLElement | null>;
     editor: Ref<{ element: HTMLElement | null } | null>;
     messageId: Ref<string | null>;
     index: Ref<number>;
@@ -40,7 +41,7 @@ export function useInlineEditorPlacement(options: {
         const offset =
             options.scroller.value?.getItemOffset(options.index.value) ?? 0;
         position.value = {
-            top: `${bounds.top - host.top + offset - scroller.scrollTop}px`,
+            top: `${bounds.top - host.top + (options.before?.value?.offsetHeight ?? 0) + offset - scroller.scrollTop}px`,
             left: `${bounds.left - host.left}px`,
             width: `${scroller.clientWidth}px`,
         };
@@ -71,7 +72,7 @@ export function useInlineEditorPlacement(options: {
     });
     useResizeObserver(options.container, schedule);
     useResizeObserver(scrollerElement, schedule);
-    // 包括测量后的位置修正、池排序与回收，不依赖消息节点持续存在。
+    // 包括测量后的位置修正、池排序与回收，不依赖消息节点持续存在
     useMutationObserver(scrollerElement, schedule, {
         attributes: true,
         childList: true,

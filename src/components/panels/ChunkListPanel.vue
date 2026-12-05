@@ -662,7 +662,6 @@ function withScrollAnchor(action: () => void) {
     display: flex;
     align-items: center;
     padding: 8px 12px;
-    background-color: var(--bg-secondary);
     cursor: grab;
     user-select: none;
     font-weight: 600;

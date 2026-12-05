@@ -22,6 +22,11 @@
     overscroll-behavior-y: none;
 }
 
+/* 消息内部的裁剪容器应将纵向滚动交给消息列表。 */
+.mobile-editor .mobile-message-list * {
+    overscroll-behavior-y: auto;
+}
+
 .mobile-icon-button,
 .mobile-topbar-button {
     width: 42px;
