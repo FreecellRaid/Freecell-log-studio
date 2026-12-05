@@ -56,10 +56,10 @@ import { getVisibleMessages } from '@/editor/messageVisibility';
 import { useUiStore } from '@/stores/ui/uiStore';
 
 const DesktopMessageList = defineAsyncComponent(
-    () => import('@/components/workspace/chunkView/DesktopMessageActions.vue'),
+    () => import('./DesktopMessageList.vue'),
 );
 const MobileMessageList = defineAsyncComponent(
-    () => import('@/components/workspace/chunkView/MobileMessageList.vue'),
+    () => import('./MobileMessageList.vue'),
 );
 const props = defineProps<{ paneId: string; originalId: string }>();
 const { isMobile } = useResponsiveMode();
