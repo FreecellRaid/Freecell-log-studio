@@ -10,7 +10,7 @@
         >
             <aside class="mobile-left-drawer">
                 <header class="mobile-drawer-header">
-                    <h2>{{ logStore.projectName || '未命名工程' }}</h2>
+                    <h2><EditableName /></h2>
                     <p>{{ logStore.totalMessages }} 条消息</p>
                 </header>
 
@@ -20,16 +20,6 @@
                             <BookOpen class="ui-icon" />
                         </span>
                         <span>帮助文档</span>
-                    </button>
-                    <button
-                        class="drawer-row"
-                        type="button"
-                        @click="startProjectNameEdit"
-                    >
-                        <span class="drawer-row-icon">
-                            <Pencil class="ui-icon" />
-                        </span>
-                        <span>编辑项目名</span>
                     </button>
                     <button
                         class="drawer-row"
@@ -211,6 +201,7 @@
 </template>
 
 <script setup lang="ts">
+import EditableName from '@/components/common/input/EditableText.vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
@@ -229,7 +220,6 @@ import {
     MessageSquare,
     MessageSquareOff,
     Palette,
-    Pencil,
     Save,
     Terminal,
     Trash2,
@@ -237,7 +227,6 @@ import {
 import { useLogStore } from '@/stores/project/logStore';
 import { useStyleStore } from '@/stores/project/styleStore';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
-import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
 import { useUiStore } from '@/stores/ui/uiStore';
 import { useImportSettingsStore } from '@/stores/io/importSettingsStore';
 import { useWorkspaceActions } from '@/composables/application/useWorkspaceActions';
@@ -249,18 +238,12 @@ const uiStore = useUiStore();
 const importSettingsStore = useImportSettingsStore();
 const navigation = useEditorNavigation();
 const mobileUiStore = useMobileUiStore();
-const editorSessionStore = useEditorSessionStore();
 const workspaceActions = useWorkspaceActions();
 const openingProject = ref(false);
 const closeGesture = useSwipeGesture({
     direction: 'left',
     onSwipe: mobileUiStore.closeOverlay,
 });
-
-function startProjectNameEdit() {
-    editorSessionStore.startEditing({ kind: 'projectName' });
-    mobileUiStore.openSheet('projectName');
-}
 
 function openHelp() {
     mobileUiStore.closeOverlay();

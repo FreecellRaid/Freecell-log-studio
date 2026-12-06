@@ -38,21 +38,17 @@
 
             <div
                 v-for="item in identityList"
-                :key="item.id"
+                :key="localDisplayMode + item.id"
                 class="identity-item"
             >
-                <div class="col-name" @dblclick="startEdit(item.id)">
-                    <input
-                        v-if="editingId === item.id"
-                        v-model="editBuffer"
-                        v-focus
-                        class="form-control name-input"
-                        v-click-outside="() => saveRename(item.id)"
-                        @keydown.enter.exact.prevent="saveRename(item.id)"
+                <div class="col-name">
+                    <EditableName
+                        :identity="{
+                            kind: 'identityName',
+                            mode: localDisplayMode,
+                            id: item.id,
+                        }"
                     />
-                    <div v-else class="name-display" :title="item.id">
-                        <span class="text">{{ item.id }}</span>
-                    </div>
                 </div>
                 <div class="col-count">
                     <span class="count">{{ item.msgCount }}</span>
@@ -108,7 +104,7 @@ import {
     buildIdentityStats,
     collectMessageIdsByIdentity,
 } from '@/editor/identity';
-import { vClickOutside } from '@/directives/clickOutside';
+import EditableName from '@/components/common/input/EditableText.vue';
 
 interface IdentityListItem {
     id: string;
@@ -123,9 +119,6 @@ const styleStore = useStyleStore();
 const logStore = useLogStore();
 const logCommands = useLogCommands();
 const localDisplayMode = ref<ColorMode>(styleStore.viewSettings.colorMode);
-const editingId = ref<string | null>(null);
-const editBuffer = ref('');
-
 const isPlayerMode = computed(() => localDisplayMode.value === 'playerName');
 
 const identityList = computed<IdentityListItem[]>(() => {
@@ -154,23 +147,6 @@ function toggleDisplayMode() {
         localDisplayMode.value === 'playerName' ? 'account' : 'playerName';
 }
 
-function startEdit(id: string) {
-    editingId.value = id;
-    editBuffer.value = id;
-}
-
-function saveRename(oldVal: string) {
-    const newVal = editBuffer.value.trim();
-    if (!newVal || newVal === oldVal) {
-        editingId.value = null;
-        return;
-    }
-
-    const mode = localDisplayMode.value;
-    logCommands.renameIdentity(mode, oldVal, newVal);
-    editingId.value = null;
-}
-
 function updateRole(id: string, newRole: RoleType) {
     const targetIds = getMessageIdsForIdentity(id);
     if (targetIds.size > 0) {
@@ -193,10 +169,6 @@ function getMessageIdsForIdentity(id: string) {
         id,
     );
 }
-
-const vFocus = {
-    mounted: (el: HTMLElement) => el.focus(),
-};
 </script>
 
 <style scoped>
@@ -239,6 +211,8 @@ const vFocus = {
 
 /* --- 各列样式 --- */
 .col-name {
+    font-size: 13px;
+    color: var(--text-primary);
     display: flex;
     align-items: center;
     overflow: hidden;
@@ -263,22 +237,6 @@ const vFocus = {
     min-width: 0;
 }
 
-.name-display {
-    display: flex;
-    align-items: center;
-    cursor: text;
-    width: 100%;
-    min-width: 0;
-}
-
-.name-display .text {
-    font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--text-primary);
-}
-
 .count {
     font-size: 10px;
     min-width: 0;
@@ -289,19 +247,6 @@ const vFocus = {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.name-input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 4px;
-    background: var(--bg-workspace);
-    border: 1px solid var(--active-accent);
-    border-radius: 4px;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 600;
-    outline: none;
 }
 
 :deep(.select-trigger.role-select) {

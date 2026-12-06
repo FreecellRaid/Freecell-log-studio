@@ -8,17 +8,12 @@
         @split="navigation.splitPane({ kind: 'scene', chunkId: originalId })"
     >
         <template #titleHint>({{ messages.length }} 条消息)</template>
-        <template #actions>
-            <button
-                v-if="isMobile && chunk"
-                class="view-action-btn"
-                type="button"
-                title="重命名场景"
-                aria-label="重命名场景"
-                @click.stop="startChunkRename"
-            >
-                <Pencil class="ui-icon" />
-            </button>
+        <template v-if="chunk" #title>
+            <EditableName
+                :key="chunk.chunkId"
+                :chunk="chunk"
+                :pane-id="paneId"
+            />
         </template>
 
         <component
@@ -38,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import EditableName from '@/components/common/input/EditableText.vue';
 import WorkspaceViewFrame from '@/components/workspace/WorkspaceViewFrame.vue';
 import {
     defineAsyncComponent,
@@ -45,11 +41,9 @@ import {
     toValue,
     type MaybeRefOrGetter,
 } from 'vue';
-import { FileText, Pencil } from '@lucide/vue';
+import { FileText } from '@lucide/vue';
 import { useResponsiveMode } from '@/composables/ui/useResponsiveMode';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
-import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
-import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
 import { useLogStore } from '@/stores/project/logStore';
 import { useStyleStore } from '@/stores/project/styleStore';
 import { getVisibleMessages } from '@/editor/messageVisibility';
@@ -65,18 +59,6 @@ const props = defineProps<{ paneId: string; originalId: string }>();
 const { isMobile } = useResponsiveMode();
 const { chunk, messages, siblings } = useChunkView(() => props.originalId);
 const navigation = useEditorNavigation();
-const mobileUiStore = useMobileUiStore();
-const editorSessionStore = useEditorSessionStore();
-
-function startChunkRename() {
-    if (!chunk.value) return;
-    editorSessionStore.startEditing(
-        { kind: 'chunkName', chunkId: chunk.value.chunkId },
-        props.paneId,
-    );
-    mobileUiStore.openSheet('chunkName');
-}
-
 function useChunkView(chunkId: MaybeRefOrGetter<string>) {
     const logStore = useLogStore();
     const styleStore = useStyleStore();

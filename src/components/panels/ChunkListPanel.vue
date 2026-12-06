@@ -2,22 +2,7 @@
     <div class="panel" v-command-scope="{ area: 'panel', panel: 'chunkList' }">
         <div class="panel-header">
             <div class="header-title">
-                <input
-                    v-if="isEditingProjectName"
-                    ref="projectNameInputRef"
-                    v-model="projectNameDraft"
-                    class="project-name-input"
-                    type="text"
-                    placeholder="未命名工程"
-                    v-click-outside="() => submitProjectName()"
-                    @keydown.enter.exact.prevent="submitProjectName"
-                    @keydown.esc.prevent="resetProjectNameDraft"
-                />
-                <template v-else>
-                    <h3 title="双击重命名工程" @dblclick="startProjectNameEdit">
-                        {{ logStore.projectName || '未命名工程' }}
-                    </h3>
-                </template>
+                <h3><EditableName /></h3>
             </div>
             <button
                 class="header-action-button"
@@ -46,7 +31,7 @@
                 <div class="document-group">
                     <div
                         class="doc-header"
-                        :draggable="!isRenamingDocument(doc)"
+                        :draggable="renamingDocumentId !== doc.docId"
                         @click="handleToggleExpand(doc)"
                         @dragstart="handleDocumentDragStart($event, doc.docId)"
                         @dragover="
@@ -73,7 +58,7 @@
                         </span>
 
                         <input
-                            v-if="isRenamingDocument(doc)"
+                            v-if="renamingDocumentId === doc.docId"
                             ref="renameInputRef"
                             v-model="renameDraft"
                             class="rename-input doc-name"
@@ -81,19 +66,19 @@
                             @click.stop
                             @dblclick.stop
                             v-click-outside="
-                                () => submitRename('document', doc.docId)
+                                () => submitDocumentName(doc.docId)
                             "
                             @keydown.enter.exact.prevent="
-                                submitRename('document', doc.docId)
+                                submitDocumentName(doc.docId)
                             "
                             @keydown.esc.prevent="cancelRename"
                         />
                         <span
                             v-else
                             class="doc-name"
-                            title="双击重命名文档"
-                            @dblclick.stop="
-                                startRename('document', doc.docId, doc.docName)
+                            title="点击重命名文档"
+                            @click.stop="
+                                startDocumentRename(doc.docId, doc.docName)
                             "
                         >
                             {{ doc.docName }}
@@ -162,7 +147,12 @@
                                             chunk.chunkId,
                                         ),
                                 }"
-                                :draggable="!isRenamingChunk(chunk)"
+                                :draggable="
+                                    editorSessionStore.activeTarget?.kind !==
+                                        'chunkName' ||
+                                    editorSessionStore.activeTarget.chunkId !==
+                                        chunk.chunkId
+                                "
                                 @click="
                                     handleChunkSelect(chunk.chunkId, $event)
                                 "
@@ -185,37 +175,14 @@
                                 "
                                 @dragend="handleChunkDragEnd"
                             >
-                                <input
-                                    v-if="isRenamingChunk(chunk)"
-                                    ref="renameInputRef"
-                                    v-model="renameDraft"
-                                    class="rename-input chunk-name"
-                                    type="text"
-                                    @click.stop
-                                    @dblclick.stop
-                                    v-click-outside="
-                                        () =>
-                                            submitRename('chunk', chunk.chunkId)
-                                    "
-                                    @keydown.enter.exact.prevent="
-                                        submitRename('chunk', chunk.chunkId)
-                                    "
-                                    @keydown.esc.prevent="cancelRename"
-                                />
-                                <span
-                                    v-else
+                                <EditableName
                                     class="chunk-name"
-                                    title="双击重命名场景"
-                                    @dblclick.stop="
-                                        startRename(
-                                            'chunk',
-                                            chunk.chunkId,
-                                            chunk.chunkName,
-                                        )
+                                    :chunk="chunk"
+                                    :edit-on-mount="
+                                        newChunkId === chunk.chunkId
                                     "
-                                >
-                                    {{ chunk.chunkName || '未命名分块' }}
-                                </span>
+                                    @started="newChunkId = null"
+                                />
 
                                 <div class="chunk-actions">
                                     <button
@@ -288,11 +255,12 @@
 </template>
 
 <script setup lang="ts">
+import EditableName from '@/components/common/input/EditableText.vue';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 
 import { vCommandScope } from '@/directives/commandScope';
 import { ChevronRight, ChevronsDown, Plus, Trash2, Upload } from '@lucide/vue';
-import { nextTick, reactive, ref, watch } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
 import {
     useChunkDragDrop,
     useDocumentDragDrop,
@@ -301,7 +269,7 @@ import { useLogCommands } from '@/stores/project/logCommands';
 import { useLogStore } from '@/stores/project/logStore';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';
-import type { Chunk, LogDocument } from '@/types/log';
+import type { LogDocument } from '@/types/log';
 import { useSelectionContext } from '@/composables/application/useSelectionContext';
 import { vClickOutside } from '@/directives/clickOutside';
 
@@ -314,14 +282,10 @@ const chunkDrag = useChunkDragDrop();
 const documentDrag = useDocumentDragDrop();
 const activeContext = useSelectionContext({ kind: 'chunkList' });
 
-const renameTarget = ref<{ kind: 'document' | 'chunk'; id: string } | null>(
-    null,
-);
+const renamingDocumentId = ref<string | null>(null);
 const renameDraft = ref('');
-const renameInputRef = ref<HTMLInputElement | null>(null);
-const projectNameDraft = ref('');
-const isEditingProjectName = ref(false);
-const projectNameInputRef = ref<HTMLInputElement | null>(null);
+const renameInputRef = ref<HTMLInputElement[]>([]);
+const newChunkId = ref<string | null>(null);
 const scrollContainerRef = ref<HTMLElement | null>(null);
 const documentDropIndex = ref<number | null>(null);
 
@@ -329,37 +293,6 @@ const dropIndicator = reactive<{ docId: string; index: number | null }>({
     docId: '',
     index: null,
 });
-
-watch(
-    () => logStore.projectName,
-    (nextProjectName) => {
-        projectNameDraft.value = nextProjectName;
-    },
-    { immediate: true },
-);
-
-function startProjectNameEdit() {
-    editorSessionStore.startEditing({ kind: 'projectName' });
-    projectNameDraft.value = logStore.projectName;
-    isEditingProjectName.value = true;
-    nextTick(() => {
-        projectNameInputRef.value?.focus();
-        projectNameInputRef.value?.select();
-    });
-}
-
-function submitProjectName() {
-    logStore.setProjectName(projectNameDraft.value.trim());
-    projectNameDraft.value = logStore.projectName;
-    isEditingProjectName.value = false;
-    editorSessionStore.stopEditing();
-}
-
-function resetProjectNameDraft() {
-    projectNameDraft.value = logStore.projectName;
-    isEditingProjectName.value = false;
-    editorSessionStore.stopEditing();
-}
 
 function handleToggleExpand(doc: LogDocument) {
     logCommands.setDocumentExpanded(doc.docId, !doc.isExpanded);
@@ -373,74 +306,35 @@ function handleRemoveDoc(docId: string) {
 
 function handleCreateDocument() {
     const docId = logCommands.createDocument();
-    startRename('document', docId, '未命名文档');
+    startDocumentRename(docId, '未命名文档');
 }
 
 function handleCreateChunk(docId: string, insertIndex: number) {
-    const chunkId = logCommands.createChunk(docId, '未命名场景', insertIndex);
-    if (chunkId) {
-        startRename('chunk', chunkId, '未命名场景');
-    }
-}
-
-function focusRenameInput() {
-    nextTick(() => {
-        renameInputRef.value?.focus();
-        renameInputRef.value?.select();
-    });
+    newChunkId.value = logCommands.createChunk(
+        docId,
+        '未命名场景',
+        insertIndex,
+    );
 }
 
 function cancelRename() {
-    renameTarget.value = null;
-    renameDraft.value = '';
-    editorSessionStore.stopEditing();
+    renamingDocumentId.value = null;
 }
 
-function startRename(kind: 'document' | 'chunk', id: string, name: string) {
-    renameTarget.value = { kind, id };
+function startDocumentRename(id: string, name: string) {
+    renamingDocumentId.value = id;
     renameDraft.value = name;
-    if (kind === 'chunk') {
-        editorSessionStore.startEditing({ kind: 'chunkName', chunkId: id });
-    }
-    focusRenameInput();
+    nextTick(() => {
+        renameInputRef.value[0]?.focus();
+        renameInputRef.value[0]?.select();
+    });
 }
 
-function submitRename(kind: 'document' | 'chunk', id: string) {
-    if (
-        !renameTarget.value ||
-        renameTarget.value.kind !== kind ||
-        renameTarget.value.id !== id
-    ) {
-        return;
-    }
-
-    const nextName = renameDraft.value.trim();
-    if (!nextName) {
-        cancelRename();
-        return;
-    }
-
-    if (kind === 'document') {
-        logCommands.renameDocument(id, nextName);
-    } else {
-        logCommands.updateChunk(id, { chunkName: nextName });
-    }
-
+function submitDocumentName(id: string) {
+    if (renamingDocumentId.value !== id) return;
+    const name = renameDraft.value.trim();
+    if (name) logCommands.renameDocument(id, name);
     cancelRename();
-}
-
-function isRenamingDocument(doc: LogDocument) {
-    return (
-        renameTarget.value?.kind === 'document' &&
-        renameTarget.value.id === doc.docId
-    );
-}
-
-function isRenamingChunk(chunk: Chunk) {
-    return (
-        renameTarget.value?.kind === 'chunk' &&
-        renameTarget.value.id === chunk.chunkId
-    );
 }
 
 function handleMerge(currentChunkId: string, nextChunkId: string) {
@@ -619,24 +513,6 @@ function withScrollAnchor(action: () => void) {
     height: 16px;
 }
 
-.project-name-input {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 6px 8px;
-    background: var(--bg-workspace);
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 600;
-    outline: none;
-}
-
-.project-name-input:focus {
-    border-color: var(--active-accent);
-}
-
 .chunk-list-scroll {
     flex: 1;
     min-height: 0;
@@ -679,6 +555,7 @@ function withScrollAnchor(action: () => void) {
 .doc-name {
     flex: 1;
     font-size: 13px;
+    margin-right: 48px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -711,6 +588,7 @@ function withScrollAnchor(action: () => void) {
 }
 
 .chunk-item {
+    font-size: 13px;
     display: flex;
     align-items: center;
     padding-top: 6px;
@@ -744,8 +622,7 @@ function withScrollAnchor(action: () => void) {
 }
 
 .chunk-name {
-    flex: 1;
-    font-size: 13px;
+    margin-right: 48px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -753,7 +630,6 @@ function withScrollAnchor(action: () => void) {
 }
 
 .rename-input {
-    width: 100px;
     padding: 4px;
     background: var(--bg-workspace);
     border: 1px solid var(--active-accent);
@@ -780,6 +656,11 @@ function withScrollAnchor(action: () => void) {
     display: none;
     align-items: center;
     gap: 4px;
+}
+
+.chunk-actions {
+    margin-left: auto;
+    flex-shrink: 0;
 }
 
 .chunk-item:hover .chunk-actions,

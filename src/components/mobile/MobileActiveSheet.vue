@@ -9,7 +9,7 @@
     >
         <section class="mobile-sheet">
             <header class="mobile-drawer-header">
-                <h2>{{ title }}</h2>
+                <h2>编辑消息</h2>
                 <button
                     class="mobile-icon-button"
                     type="button"
@@ -38,44 +38,12 @@
                     @field-change="updateMessageDraftField"
                 />
             </div>
-
-            <div
-                v-else-if="mobileUiStore.activeSheet === 'projectName'"
-                class="mobile-form"
-            >
-                <label class="mobile-field">
-                    <span>项目名</span>
-                    <input
-                        :value="projectNameDraft"
-                        type="text"
-                        @input="projectNameDraft = getInputValue($event)"
-                        @blur="commitProjectName"
-                        @keydown.enter.exact.prevent="commitProjectName()"
-                    />
-                </label>
-            </div>
-
-            <div
-                v-else-if="mobileUiStore.activeSheet === 'chunkName'"
-                class="mobile-form"
-            >
-                <label class="mobile-field">
-                    <span>场景名</span>
-                    <input
-                        :value="chunkNameDraft"
-                        type="text"
-                        @input="chunkNameDraft = getInputValue($event)"
-                        @blur="commitChunkName"
-                        @keydown.enter.exact.prevent="commitChunkName"
-                    />
-                </label>
-            </div>
         </section>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, watch } from 'vue';
 import { X } from '@lucide/vue';
 import type {
     MessageDetailTextField,
@@ -101,13 +69,6 @@ const editingMessage = computed(() => {
     return logStore.messagesById.get(target.messageId) ?? null;
 });
 const messageDraft = computed(() => editorSessionStore.messageDraft);
-const projectNameDraft = ref(logStore.projectName);
-const chunkNameDraft = ref(
-    editorSessionStore.activeTarget?.kind === 'chunkName'
-        ? (logStore.findChunkById(editorSessionStore.activeTarget.chunkId)
-              ?.chunkName ?? '')
-        : '',
-);
 const closeGesture = useSwipeGesture({
     direction: 'down',
     canStart: (event) => {
@@ -118,23 +79,6 @@ const closeGesture = useSwipeGesture({
     },
     onSwipe: closeSheet,
 });
-
-const title = computed(() => {
-    switch (mobileUiStore.activeSheet) {
-        case 'message':
-            return '编辑消息';
-        case 'projectName':
-            return '项目名';
-        case 'chunkName':
-            return '场景名';
-        default:
-            return '';
-    }
-});
-
-function getInputValue(event: Event) {
-    return (event.target as HTMLInputElement).value;
-}
 
 function updateMessageDraftText(field: MessageDetailTextField, value: string) {
     editorSessionStore.updateMessageDraft(field, value);
@@ -157,18 +101,6 @@ function updateMessageDraftField<K extends keyof MessageDetailValues>(
     if (target?.kind !== 'message' || !messageDraft.value) return;
     logCommands.updateMessage(target.chunkId, target.messageId, {
         [field]: value,
-    });
-}
-
-function commitProjectName() {
-    logStore.setProjectName(projectNameDraft.value);
-}
-
-function commitChunkName() {
-    const target = editorSessionStore.activeTarget;
-    if (target?.kind !== 'chunkName') return;
-    logCommands.updateChunk(target.chunkId, {
-        chunkName: chunkNameDraft.value.trim() || '未命名场景',
     });
 }
 

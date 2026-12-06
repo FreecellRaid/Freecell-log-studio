@@ -19,7 +19,7 @@
         </button>
 
         <div class="mobile-project-summary">
-            <h4>{{ logStore.projectName || '未命名工程' }}</h4>
+            <h4><EditableName /></h4>
             <p>({{ logStore.totalMessages }} 条消息)</p>
         </div>
         <div
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import EditableName from '@/components/common/input/EditableText.vue';
 import { defineAsyncComponent, ref } from 'vue';
 import { Download, PanelLeftOpen, Upload } from '@lucide/vue';
 import ImportPopover from '@/components/popovers/ImportPopover.vue';

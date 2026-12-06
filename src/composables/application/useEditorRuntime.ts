@@ -45,7 +45,7 @@ export function useEditorRuntime() {
             if (
                 !pane ||
                 (target &&
-                    target.kind !== 'projectName' &&
+                    'chunkId' in target &&
                     (pane.view.kind !== 'scene' ||
                         pane.view.chunkId !== target.chunkId))
             )

@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { useLogStore } from '@/stores/project/logStore';
+import type { ColorMode } from '@/types/style';
 import type { Message } from '@/types/log';
 export type MessageDraft = Pick<
     Message,
@@ -15,6 +16,7 @@ export type MessageDraft = Pick<
 export type EditorTarget =
     | { kind: 'message'; chunkId: string; messageId: string }
     | { kind: 'chunkName'; chunkId: string }
+    | { kind: 'identityName'; mode: ColorMode; id: string }
     | { kind: 'projectName' };
 
 export const useEditorSessionStore = defineStore('editorSession', () => {
@@ -82,7 +84,7 @@ export const useEditorSessionStore = defineStore('editorSession', () => {
     watch(
         () => {
             const target = activeTarget.value;
-            if (!target || target.kind === 'projectName') return true;
+            if (!target || !('chunkId' in target)) return true;
             if (target.kind === 'chunkName') {
                 return Boolean(logStore.findChunkById(target.chunkId));
             }

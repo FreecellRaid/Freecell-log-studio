@@ -10,7 +10,9 @@
         <header v-if="!hideHeader" class="view-header">
             <div class="view-title">
                 <component :is="icon" class="ui-icon icon-view-title" />
-                <h2 class="text-view-title">{{ title }}</h2>
+                <h2 class="text-view-title">
+                    <slot name="title">{{ title }}</slot>
+                </h2>
                 <span v-if="$slots.titleHint" class="view-title-hint">
                     <slot name="titleHint" />
                 </span>

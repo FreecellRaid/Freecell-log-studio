@@ -1,4 +1,4 @@
-export type MobileSheetName = 'message' | 'projectName' | 'chunkName' | null;
+export type MobileSheetName = 'message' | null;
 
 export type MobileBottomPanelName =
     | 'chunkList'

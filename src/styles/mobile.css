@@ -108,26 +108,6 @@
     padding: 12px;
 }
 
-.mobile-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 12px;
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
-.mobile-field input {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid var(--border-color);
-    background: var(--bg-workspace);
-    color: var(--text-primary);
-    border-radius: 8px;
-    padding: 10px 12px;
-    font: inherit;
-}
-
 .drawer-row {
     width: 100%;
     min-height: 46px;
