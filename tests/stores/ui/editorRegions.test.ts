@@ -91,6 +91,27 @@ describe('explicit editor regions', () => {
         expect(dialogs.isBlocking).toBe(false);
     });
 
+    it('moves panels once, orders by the original gap and restores desktop placement after mobile', () => {
+        const layout = useLayoutStore();
+        layout.initialize(false);
+        layout.movePanel('search', 'right', 1);
+        expect(layout.placement.right).toEqual(['inspector', 'search']);
+        expect(layout.rightPanel).toBe('search');
+        expect(layout.inspectorOpen).toBe(true);
+        layout.movePanel('inspector', 'right', 2);
+        expect(layout.placement.right).toEqual(['search', 'inspector']);
+        layout.setMobile(true);
+        expect(layout.placement.left).toContain('search');
+        expect(layout.sidebarOpen).toBe(false);
+        layout.setMobile(false);
+        expect(layout.placement.right).toEqual(['search', 'inspector']);
+        layout.movePanel('inspector', 'left', 0);
+        layout.movePanel('search', 'left', 0);
+        expect(layout.inspectorOpen).toBe(false);
+        expect(layout.activePanel).toBe('search');
+        expect(layout.placement.left).toHaveLength(6);
+    });
+
     it('keeps the inspected selection when focus moves until another message selection changes', () => {
         const selection = useSelectionStore();
         const scene = { kind: 'scene', chunkId: 'first' } as const;

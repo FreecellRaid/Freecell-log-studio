@@ -1,15 +1,28 @@
 <template>
     <div
         class="sidebar-container"
+        @dragover.capture="dragOver"
+        @drop.capture="drop"
+        @dragleave="leave"
         :class="{
             'is-collapsed': !open,
+            'drop-target': editorLayout.dragging && hovered,
         }"
     >
+        <div v-if="side === 'right' && !open" class="empty-drop-area">
+            拖入面板
+        </div>
         <nav v-if="side === 'left'" class="activity-bar">
             <div class="nav-top">
                 <button
-                    v-for="item in leftSlots"
+                    v-for="(item, index) in slots"
                     :key="item.name"
+                    :data-panel-index="index"
+                    :data-panel-handle="item.name"
+                    draggable="true"
+                    @dragstart="startDrag($event, item.name)"
+                    @dragend="editorLayout.dragging = null"
+                    :data-insert="indicator(index)"
                     type="button"
                     class="nav-item"
                     :class="{ active: open && panel === item.name }"
@@ -37,19 +50,25 @@
             </div>
         </nav>
 
-        <div v-if="open" class="side-panel" :style="{ width: width + 'px' }">
+        <div v-show="open" class="side-panel" :style="{ width: width + 'px' }">
             <header
                 v-if="side === 'right'"
                 class="panel-header right-panel-header"
             >
                 <nav class="header-title panel-titles" aria-label="右侧面板">
                     <button
-                        v-for="item in rightSlots"
+                        v-for="(item, index) in slots"
                         :key="item.name"
+                        :data-panel-index="index"
+                        :data-panel-handle="item.name"
+                        draggable="true"
+                        @dragstart="startDrag($event, item.name)"
+                        @dragend="editorLayout.dragging = null"
+                        :data-insert="indicator(index)"
                         type="button"
                         class="panel-title"
                         :aria-pressed="panel === item.name"
-                        @click="selectRightPanel(item.name)"
+                        @click="handleNavClick(item.name)"
                     >
                         {{ item.title }}
                     </button>
@@ -65,16 +84,12 @@
                     type="button"
                     title="关闭"
                     aria-label="关闭右侧栏"
-                    @click="editorLayout.closeInspector"
+                    @click="editorLayout.closeSide(side)"
                 >
                     <X class="ui-icon" />
                 </button>
             </header>
-            <PanelHost
-                class="panel-slot"
-                :panel="panel"
-                :show-header="side !== 'right'"
-            />
+            <div :id="'dock-content-' + side" class="panel-slot" />
         </div>
 
         <div
@@ -94,14 +109,12 @@
 import { useLayoutStore } from '@/stores/ui/layoutStore';
 
 import { Settings, X } from '@lucide/vue';
-import PanelHost from '@/components/panels/PanelHost.vue';
-import {
-    leftSlots,
-    rightSlots,
-    type RightPanel,
-} from '@/components/panels/panelSlots';
+import { panelSlots } from '@/components/panels/panelSlots';
+import type { DockPanel } from '@/types/editorLayout';
 import {
     computed,
+    nextTick,
+    watch,
     defineAsyncComponent,
     ref,
     onMounted,
@@ -121,6 +134,11 @@ const uiStore = useUiStore();
 const navigation = useEditorNavigation();
 const editorLayout = useLayoutStore();
 const props = defineProps<{ side: 'left' | 'right' }>();
+const slots = computed(() =>
+    editorLayout.placement[props.side].map(
+        (id) => panelSlots.find((slot) => slot.name === id)!,
+    ),
+);
 const selection = useSelectionStore();
 const messageCount = computed(
     () => selection.getSelectedIds(selection.inspectorScope, 'message').size,
@@ -155,17 +173,86 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('click', closeSettings);
 });
-function selectRightPanel(panelName: RightPanel) {
-    editorLayout.openInspector(panelName);
-    navigation.activatePanel(panelName);
+function handleNavClick(name: DockPanel) {
+    if (props.side === 'left' && open.value && panel.value === name)
+        navigation.closePanel();
+    else navigation.openPanel(name);
 }
 
-function handleNavClick(panelName: typeof editorLayout.activePanel) {
-    if (editorLayout.sidebarOpen && editorLayout.activePanel === panelName) {
-        navigation.togglePanel();
-    } else {
-        navigation.openPanel(panelName);
-    }
+const hovered = ref(false);
+const insertion = ref<number | null>(null);
+watch(
+    () => editorLayout.dragging,
+    () => {
+        hovered.value = false;
+        insertion.value = null;
+    },
+);
+function startDrag(event: DragEvent, name: DockPanel) {
+    if (!event.dataTransfer) return;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('application/x-freecell-panel', name);
+    editorLayout.dragging = name;
+}
+function insertionAt(event: DragEvent) {
+    if (!(event.target instanceof Element)) return null;
+    const strip = event.target.closest('.nav-top, .panel-titles');
+    if (!strip) return null;
+    const handles = Array.from(
+        strip.querySelectorAll<HTMLElement>('[data-panel-index]'),
+    );
+    const index = handles.findIndex((handle) => {
+        const rect = handle.getBoundingClientRect();
+        if (props.side === 'left')
+            return event.clientY < rect.top + rect.height / 2;
+        return (
+            event.clientY < rect.top ||
+            (event.clientY <= rect.bottom &&
+                event.clientX < rect.left + rect.width / 2)
+        );
+    });
+    return index < 0 ? handles.length : index;
+}
+function dragOver(event: DragEvent) {
+    if (!editorLayout.dragging) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    hovered.value = true;
+    insertion.value = insertionAt(event);
+}
+function leave(event: DragEvent) {
+    if (
+        event.relatedTarget instanceof Node &&
+        (event.currentTarget as HTMLElement).contains(event.relatedTarget)
+    )
+        return;
+    hovered.value = false;
+}
+function indicator(index: number) {
+    if (!editorLayout.dragging || !hovered.value || insertion.value === null)
+        return;
+    if (insertion.value === index) return 'before';
+    if (index === slots.value.length - 1 && insertion.value === index + 1)
+        return 'after';
+    return undefined;
+}
+async function drop(event: DragEvent) {
+    const name = editorLayout.dragging;
+    if (!name) return;
+    event.preventDefault();
+    event.stopPropagation();
+    editorLayout.movePanel(
+        name,
+        props.side,
+        insertionAt(event) ?? slots.value.length,
+    );
+    editorLayout.dragging = null;
+    await nextTick();
+    document
+        .querySelector<HTMLElement>(`[data-panel-handle="${name}"]`)
+        ?.focus();
+    navigation.activatePanel(name);
 }
 </script>
 
@@ -181,6 +268,28 @@ function handleNavClick(panelName: typeof editorLayout.activePanel) {
     width: 48px;
 }
 
+.empty-drop-area {
+    margin: auto;
+    writing-mode: vertical-rl;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+.drop-target {
+    outline: 2px solid var(--active-accent);
+    outline-offset: -2px;
+}
+.nav-item[data-insert='before'] {
+    box-shadow: inset 0 2px var(--active-accent);
+}
+.nav-item[data-insert='after'] {
+    box-shadow: inset 0 -2px var(--active-accent);
+}
+.panel-title[data-insert='before'] {
+    box-shadow: -2px 0 var(--active-accent);
+}
+.panel-title[data-insert='after'] {
+    box-shadow: 2px 0 var(--active-accent);
+}
 .right-panel-header {
     border-bottom: 1px solid var(--border-color);
 }
@@ -277,7 +386,7 @@ button.nav-item {
 }
 
 .panel-slot {
-    height: 100%;
+    flex: 1;
     min-height: 0;
 }
 

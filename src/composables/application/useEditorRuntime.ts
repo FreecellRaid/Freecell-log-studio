@@ -31,6 +31,7 @@ export function useEditorRuntime() {
             workspace.activePaneId,
             layout.sidebarOpen,
             layout.activePanel,
+            layout.rightPanel,
             layout.inspectorOpen,
             dialogs.isBlocking,
             commands.current,

@@ -3,9 +3,6 @@
         <header v-if="showHeader" class="panel-header">
             <div class="header-title">
                 <h3>消息详情</h3>
-                <div class="count" v-if="selectedItems.length > 0">
-                    {{ selectedItems.length }}
-                </div>
             </div>
             <button
                 type="button"
@@ -191,11 +188,6 @@ function updateField<K extends keyof MessageDetailValues>(
 .panel-header,
 .message-detail-card {
     border-bottom: 1px solid var(--border-color);
-}
-
-.count {
-    font-weight: normal;
-    font-size: 12px;
 }
 
 .header-title {

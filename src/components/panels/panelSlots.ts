@@ -1,4 +1,11 @@
-import { FolderOpen, Images, Palette, Search, TextInitial } from '@lucide/vue';
+import {
+    FolderOpen,
+    Images,
+    ListFilter,
+    Palette,
+    Search,
+    TextInitial,
+} from '@lucide/vue';
 import type { LeftPanel } from '@/types/editorLayout';
 
 export const leftSlots = [
@@ -19,6 +26,8 @@ export const leftSlots = [
     icon: typeof Search;
 }[];
 
-export const rightSlots = [{ name: 'inspector', title: '消息详情' }] as const;
+export const rightSlots = [
+    { name: 'inspector', title: '消息详情', icon: ListFilter },
+] as const;
 
-export type RightPanel = (typeof rightSlots)[number]['name'];
+export const panelSlots = [...leftSlots, ...rightSlots];

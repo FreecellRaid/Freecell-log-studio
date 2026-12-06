@@ -4,6 +4,8 @@ export type LeftPanel =
     | 'resources'
     | 'exportFormat'
     | 'coloring';
+export type DockPanel = LeftPanel | 'inspector';
+export type DockSide = 'left' | 'right';
 export type DialogName = 'remoteImport' | 'imageInsert' | 'replace';
 export type WorkspaceView =
     | { kind: 'empty' }

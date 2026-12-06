@@ -26,12 +26,12 @@ export function useEditorNavigation() {
         if (dialogs.isBlocking || !workspace.activatePane(paneId)) return;
         focusWorkspace();
     }
+    function panelVisible(panel: LeftPanel | 'inspector') {
+        const side = layout.sideOf(panel);
+        return layout.visible(side) && layout.active(side) === panel;
+    }
     function activatePanel(panel: LeftPanel | 'inspector') {
-        const visible =
-            panel === 'inspector'
-                ? layout.inspectorOpen
-                : layout.sidebarOpen && layout.activePanel === panel;
-        if (visible && !dialogs.isBlocking)
+        if (panelVisible(panel) && !dialogs.isBlocking)
             commands.activate({ area: 'panel', panel });
     }
     function activateContext(context: CommandContext) {
@@ -57,9 +57,7 @@ export function useEditorNavigation() {
                   );
         const valid =
             context.area === 'panel'
-                ? context.panel === 'inspector'
-                    ? layout.inspectorOpen
-                    : layout.sidebarOpen && layout.activePanel === context.panel
+                ? panelVisible(context.panel)
                 : pane &&
                   sameCommandContext(commandContextForPane(pane), context);
         if (!valid) focusWorkspace();
@@ -111,6 +109,7 @@ export function useEditorNavigation() {
         return result;
     }
     function openPanel(panel = layout.activePanel) {
+        if (!panel) return;
         layout.openPanel(panel);
         activatePanel(panel);
     }
