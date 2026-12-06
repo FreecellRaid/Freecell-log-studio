@@ -49,8 +49,8 @@
 import { vCommandScope } from '@/directives/commandScope';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
-import IdentityPanel from '@/components/panels/IdentityPanel.vue';
-import RuleEditorPanel from '@/components/panels/RuleEditorPanel.vue';
+import IdentityPanel from './IdentityPanel.vue';
+import RuleEditorPanel from '@/components/panels/stylePanel/RuleEditorPanel.vue';
 import { useUiStore } from '@/stores/ui/uiStore';
 
 const uiStore = useUiStore();

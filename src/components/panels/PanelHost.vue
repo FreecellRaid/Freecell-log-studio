@@ -11,11 +11,11 @@
 <script setup lang="ts">
 import type { LeftPanel } from '@/types/editorLayout';
 import ChunkListPanel from './ChunkListPanel.vue';
-import ColoringPanel from './ColoringPanel.vue';
+import StylePanel from '@/components/panels/stylePanel/StylePanel.vue';
 import SearchPanel from './SearchPanel.vue';
 import ExportFormatPanel from './ExportFormatPanel.vue';
 import ResourcePanel from './ResourcePanel.vue';
-import MessageDetailPanel from './MessageDetailPanel.vue';
+import MessageDetailPanel from '@/components/panels/messageDetailPanel/MessageDetailPanel.vue';
 
 withDefaults(
     defineProps<{
@@ -28,7 +28,7 @@ withDefaults(
 defineEmits<{ close: [] }>();
 const panels = {
     chunkList: ChunkListPanel,
-    coloring: ColoringPanel,
+    coloring: StylePanel,
     search: SearchPanel,
     exportFormat: ExportFormatPanel,
     resources: ResourcePanel,
