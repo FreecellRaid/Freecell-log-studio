@@ -10,21 +10,7 @@
         >
             <section class="mobile-bottom-drawer">
                 <div class="mobile-drawer-body">
-                    <ChunkListPanel
-                        v-if="editorLayout.activePanel === 'chunkList'"
-                    />
-                    <ColoringPanel
-                        v-else-if="editorLayout.activePanel === 'coloring'"
-                    />
-                    <SearchPanel
-                        v-else-if="editorLayout.activePanel === 'search'"
-                    />
-                    <ExportFormatPanel
-                        v-else-if="editorLayout.activePanel === 'exportFormat'"
-                    />
-                    <ResourcePanel
-                        v-else-if="editorLayout.activePanel === 'resources'"
-                    />
+                    <PanelHost :panel="editorLayout.activePanel" />
                 </div>
             </section>
         </div>
@@ -36,12 +22,7 @@ import { useLayoutStore } from '@/stores/ui/layoutStore';
 
 import { useSwipeGesture } from '@/composables/interaction/useSwipeGesture';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
-import ChunkListPanel from '@/components/panels/ChunkListPanel.vue';
-import ExportFormatPanel from '@/components/panels/ExportFormatPanel.vue';
-import ColoringPanel from '@/components/panels/ColoringPanel.vue';
-import ResourcePanel from '@/components/panels/ResourcePanel.vue';
-import SearchPanel from '@/components/panels/SearchPanel.vue';
-
+import PanelHost from '@/components/panels/PanelHost.vue';
 const mobileUiStore = useMobileUiStore();
 const editorLayout = useLayoutStore();
 const closeGesture = useSwipeGesture({

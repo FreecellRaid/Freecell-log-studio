@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
+import { useSelectionStore } from '@/stores/editor/selectionStore';
 import { useLayoutStore } from '@/stores/ui/layoutStore';
 import { useDialogStore } from '@/stores/ui/dialogStore';
 import { useMessageRevealStore } from '@/stores/editor/messageRevealStore';
@@ -88,6 +89,22 @@ describe('explicit editor regions', () => {
         expect(dialogs.top).toBe('remoteImport');
         dialogs.closeTop();
         expect(dialogs.isBlocking).toBe(false);
+    });
+
+    it('keeps the inspected selection when focus moves until another message selection changes', () => {
+        const selection = useSelectionStore();
+        const scene = { kind: 'scene', chunkId: 'first' } as const;
+        selection.select(scene, 'message', ['A', 'B']);
+        selection.activateScope({ kind: 'chunkList' });
+        selection.select({ kind: 'chunkList' }, 'chunk', 'second');
+        expect(selection.inspectorScope).toEqual(scene);
+        expect([
+            ...selection.getSelectedIds(selection.inspectorScope, 'message'),
+        ]).toEqual(['A', 'B']);
+        selection.select({ kind: 'search' }, 'message', 'C');
+        expect(selection.inspectorScope).toEqual({ kind: 'search' });
+        selection.clearAllSelections();
+        expect(selection.inspectorScope).toEqual({ kind: 'none' });
     });
 
     it('does not clear a newer message reveal when an older request finishes', () => {

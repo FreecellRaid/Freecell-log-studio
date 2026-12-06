@@ -4,15 +4,15 @@
 
         <main class="middle-section">
             <aside class="sidebar-left">
-                <SidebarLeft />
+                <SidebarDock side="left" />
             </aside>
 
             <section class="workspace">
                 <MainWorkspace />
             </section>
 
-            <aside v-if="editorLayout.inspectorOpen" class="sidebar-right">
-                <SidebarRight />
+            <aside v-if="layout.inspectorOpen" class="sidebar-right">
+                <SidebarDock side="right" />
             </aside>
         </main>
 
@@ -24,17 +24,15 @@
 
 <script setup lang="ts">
 import { useLayoutStore } from '@/stores/ui/layoutStore';
-
 import { onMounted } from 'vue';
 import { useKeyboardShortcuts } from '@/composables/interaction/useKeyboardShortcuts';
 import { useScrollbarVisibility } from '@/composables/ui/useScrollbarVisibility';
 import TopMenuBar from '@/components/desktop/TopMenuBar.vue';
-import SidebarLeft from '@/components/desktop/SidebarLeft.vue';
+import SidebarDock from '@/components/desktop/SidebarDock.vue';
 import MainWorkspace from '@/components/desktop/MainWorkspace.vue';
-import SidebarRight from '@/components/desktop/SidebarRight.vue';
 import StatusBar from '@/components/desktop/StatusBar.vue';
 
-const editorLayout = useLayoutStore();
+const layout = useLayoutStore();
 useKeyboardShortcuts();
 onMounted(() => {
     useScrollbarVisibility();

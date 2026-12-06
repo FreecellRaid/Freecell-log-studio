@@ -15,6 +15,7 @@ interface SelectionState {
 
 function SelectionStore() {
     const activeScope = ref<SelectionScope>({ kind: 'none' });
+    const inspectorScope = ref<SelectionScope>({ kind: 'none' });
     function activateScope(scope: SelectionScope) {
         activeScope.value = { ...scope };
     }
@@ -59,6 +60,12 @@ function SelectionStore() {
         return selections.value.get(key)!;
     }
 
+    function setSelectedIds(state: SelectionState, ids: Set<string>) {
+        state.ids = ids;
+        if (state.selectionType === 'message')
+            inspectorScope.value = state.scope;
+    }
+
     function select(
         scope: SelectionScope,
         type: SelectionType,
@@ -75,7 +82,7 @@ function SelectionStore() {
         const newIds = isMulti ? new Set(state.ids) : new Set<string>();
 
         idList.forEach((id) => newIds.add(id));
-        state.ids = newIds;
+        setSelectedIds(state, newIds);
 
         if (idList.length > 0) {
             state.lastSelectedId = idList[idList.length - 1];
@@ -112,6 +119,7 @@ function SelectionStore() {
     }
 
     function clearAllSelections() {
+        inspectorScope.value = { kind: 'none' };
         selections.value = new Map();
         activeScope.value = { kind: 'none' };
     }
@@ -153,7 +161,7 @@ function SelectionStore() {
             const nextId = idGetter(nextItem);
             const newIds = new Set(state.ids);
             newIds.add(nextId);
-            state.ids = newIds;
+            setSelectedIds(state, newIds);
             state.lastSelectedId = nextId;
         }
     }
@@ -177,7 +185,7 @@ function SelectionStore() {
             const prevId = idGetter(prevItem);
             const newIds = new Set(state.ids);
             newIds.add(prevId);
-            state.ids = newIds;
+            setSelectedIds(state, newIds);
             state.lastSelectedId = prevId;
         }
     }
@@ -216,7 +224,7 @@ function SelectionStore() {
             const nextId = idGetter(nextMatch);
             const newIds = new Set(state.ids);
             newIds.add(nextId);
-            state.ids = newIds;
+            setSelectedIds(state, newIds);
             state.lastSelectedId = nextId;
         }
     }
@@ -229,7 +237,7 @@ function SelectionStore() {
     ) {
         const state = getState(scope, type);
         const allIds = items.map((item) => idGetter(item));
-        state.ids = new Set(allIds);
+        setSelectedIds(state, new Set(allIds));
 
         if (allIds.length > 0) {
             state.lastSelectedId = allIds[allIds.length - 1];
@@ -275,7 +283,7 @@ function SelectionStore() {
                         : new Set<string>();
                     rangeIds.forEach((id) => newIds.add(id));
 
-                    state.ids = newIds;
+                    setSelectedIds(state, newIds);
                     state.lastSelectedId = targetId;
                 } else {
                     select(scope, type, targetId, false);
@@ -288,7 +296,7 @@ function SelectionStore() {
             } else {
                 newIds.add(targetId);
             }
-            state.ids = newIds;
+            setSelectedIds(state, newIds);
             state.lastSelectedId = targetId;
             state.anchorId = targetId;
         } else {
@@ -349,6 +357,7 @@ function SelectionStore() {
     }
 
     return {
+        inspectorScope: readonly(inspectorScope),
         activeScope: readonly(activeScope),
         activateScope,
         reconcile,

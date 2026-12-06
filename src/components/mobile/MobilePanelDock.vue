@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { useLayoutStore } from '@/stores/ui/layoutStore';
 
-import { FolderOpen, Images, Palette, Search, TextInitial } from '@lucide/vue';
+import { leftSlots as bottomPanels } from '@/components/panels/panelSlots';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import type { LeftPanel } from '@/types/editorLayout';
@@ -28,18 +28,6 @@ import type { LeftPanel } from '@/types/editorLayout';
 const mobileUiStore = useMobileUiStore();
 const navigation = useEditorNavigation();
 const editorLayout = useLayoutStore();
-
-const bottomPanels: Array<{
-    name: LeftPanel;
-    label: string;
-    icon: typeof FolderOpen;
-}> = [
-    { name: 'chunkList', label: '场景', icon: FolderOpen },
-    { name: 'coloring', label: '样式', icon: Palette },
-    { name: 'search', label: '搜索', icon: Search },
-    { name: 'exportFormat', label: '模板', icon: TextInitial },
-    { name: 'resources', label: '资源', icon: Images },
-];
 
 function togglePanel(panelName: LeftPanel) {
     const isCurrentOpen =
