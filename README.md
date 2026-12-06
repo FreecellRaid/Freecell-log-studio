@@ -1,22 +1,8 @@
 # Freecell Log Studio
 
-一个面向跑团（TRPG）日志整理的前端工具，提供从导入、编辑到导出的完整工作流。
-UI 风格参考 VSCode。
+Freecell Log Studio 是用 Vue 3、TypeScript 和 Pinia 编写的跑团（TRPG）日志编辑器，UI 风格参考了 VSCode。它在浏览器中把不同来源的聊天记录解析为文档、场景和消息，支持按角色整理、染色和筛选，再按模板导出文本、HTML 或 Word 文档。
 
-主要面向跑团玩家及有日志整理需求的用户。
-
-[点击此处](https://freecellraid.github.io/Freecell-log-studio/)开始使用网页版  
-在 [Releases](https://github.com/FreecellRaid/Freecell-log-studio/releases) 下载单文件 HTML 离线版，用浏览器打开即可。远程链接导入仍需要联网。
-
-## 快速上手
-
-1. 从顶部导入菜单选择文件、剪切板或日志链接。
-2. 在场景列表整理日志，在身份面板调整角色名、账号和染色。
-3. 编辑消息，按需拆分、合并和重排场景。
-4. 在导出模板面板选择模板并预览，使用顶部导出菜单导出 TEXT、HTML 或 DOCX。
-5. 使用“保存到本地”保存浏览器快照；需要备份或迁移时，选择“导出为工程文件”。
-
----
+[在线编辑器](https://freecellraid.github.io/Freecell-log-studio/) · [单文件离线版](https://github.com/FreecellRaid/Freecell-log-studio/releases) · [操作手册与快捷键](src/data/helpDocument.md) · [机器人日志接入说明](docs/bot-log-integration.md)
 
 ## 预览图
 
@@ -28,236 +14,62 @@ UI 风格参考 VSCode。
 
 ---
 
-## 特性
+## 本地开发
 
-### 核心功能
+使用 Node.js 24（与 CI 一致）和 pnpm 11.2.2，在仓库根目录运行：
 
-- **日志导入**：支持多来源适配导入，目前已适配的格式包括
-  各类骰娘、回声岛、猫爷、菠萝、SealChat、Ccfolia、QQ 消息管理器（含旧版）及其他着色器导出的格式
-- **多种导入方式**：支持选择文件、拖拽文件到工作区、剪切板和远程链接导入
-- **机器人链接接入**：支持青果、海豹日志链接、HTTPS 日志直链及结构化 JSON，[接入说明](docs/bot-log-integration.md)
-- **自动分块与结构化解析**：解析为文档/场景/消息，默认按相邻消息的日期变化分块，支持手动拆分与合并
-- **消息编辑**：支持内容修改、双击编辑、批量操作
-- **Markdown 渲染**：启用后在编辑区、导出预览和 HTML 中渲染 Markdown，DOCX 支持部分格式，TEXT 保留源文本
-- **撤销 / 重做**：支持消息、场景与样式规则等编辑操作的撤销与重做，最多保留 20 步；导入日志或加载工程会清空历史
-- **拖拽重排**：支持消息级和场景级的拖拽排序
-- **身份管理**：角色与账号的区分管理，支持批量改名和角色分配
-- **自定义规则染色**：灵活的高亮规则配置，支持优先级、多条件筛选
-- **资源管理**：侧栏/移动端底栏集中查看项目图片，支持多选、全选、批量下载远程副本和可撤销删除；共享资源删除会移除全部图片引用
-- **消息搜索与过滤**：支持全文搜索和高级筛选
-- **导出模板自定义**：自由定义输出格式，支持占位符语法
-- **导出预览**：实时的导出效果预览
-- **本地存储**：项目保存/恢复，工程文件导出/导入
-- **分屏模式**：支持单/双视图并排编辑
-- **移动端适配**：根据屏幕尺寸和触控设备自动切换移动端界面
-- **多格式导出**：TEXT（如 TXT、Markdown）、HTML、DOCX，以及工程 JSON
-
-### 增强特性
-
-在常见日志染色工具的基础上，本项目做了以下结构化与可控性方面的增强：
-
-- 支持消息级排序与拖拽重排
-- 支持按文档/场景对日志进行结构化整理
-- 支持自定义样式规则（颜色、加粗、斜体）
-- 样式作用范围可配置（仅名称 / 仅内容 / 全部）
-- 支持自定义导出模板（控制最终输出结构）
-- 支持本地快照保存与恢复
-
----
-
-## 技术栈
-
-- **框架**：Vue 3
-- **状态管理**：Pinia
-- **语言**：TypeScript
-- **构建工具**：Vite
-
----
-
-## 开发指南
-
-### 安装与运行
-
-本项目使用 pnpm 作为包管理器，在运行项目前，请确保已安装 pnpm，如果你不知道什么是 pnpm，请忽略这一部分的内容
-
-```bash
-# 如果没有安装 pnpm，可通过 npm 全局安装
-npm install -g pnpm
-
-# 安装依赖
-pnpm install
-
-# 启动开发服务器
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
-
-# 构建生产版本
-pnpm build
-
-# 构建单文件版本（所有资源内联）
-pnpm build:single
-
-# 运行测试
-pnpm test
-
-# 预览生产构建
-pnpm preview
-
-# 格式化代码
-pnpm format
 ```
 
-普通构建和单文件构建均输出到 `dist/`；单文件入口为 `dist/index.html`。
+打开 Vite 在终端打印的本地地址。要走通一次编辑流程，可以导入[标准格式日志样例](tests/fixtures/import/standard-adapter.txt)，编辑一条消息，然后打开导出预览查看结果。
 
-`pnpm build:single` 使用 POSIX shell 的环境变量语法，Windows 可在 Git Bash / WSL 中运行；PowerShell 可使用：
-
-```powershell
-$env:VITE_SINGLE_FILE = "true"
-pnpm build
-Remove-Item Env:VITE_SINGLE_FILE
-```
-
-静态部署默认路径是 `/Freecell-log-studio/`。部署到域名根目录或其他子路径时，需要调整 `vite.config.ts` 的 `base`。推送到 `main` 会触发 Pages 部署；单文件发布由 `.github/workflows/release.yml` 手动触发。
-
----
+| 命令                | 用途                                            |
+| ------------------- | ----------------------------------------------- |
+| `pnpm test`         | 用 Vitest 运行完整测试套件                      |
+| `pnpm build`        | 先用 vue-tsc 检查类型，再用 Vite 构建到 `dist/` |
+| `pnpm build:single` | 生成可直接用浏览器打开的 `dist/index.html`      |
+| `pnpm preview`      | 在本地预览已构建的 `dist/`                      |
+| `pnpm format`       | 使用 Prettier 格式化整个仓库，会写回文件        |
 
 ## 项目结构
 
-```text
-src/
-├── components/     Vue 组件
-├── views/          桌面端与移动端页面入口
-├── composables/    应用流程、交互与 UI 行为
-├── stores/         状态管理
-├── editor/         过滤、身份与样式编辑逻辑
-├── io/             导入、导出与工程存储
-├── types/          共享类型
-├── utils/          通用工具
-└── data/           静态数据
+1. **导入**　文件、剪贴板和远程来源的日志进入导入流程。[importService.ts](src/io/import/importService.ts) 识别结构化 JSON 或调用文本适配器，得到统一的 `ImportRow`。随后处理图片附件，由 [parser.ts](src/io/import/parser.ts) 将消息按场景组织为文档。模型的三个层级是 `LogDocument → Chunk → Message`。[类型定义](src/types/log.ts)
+2. **编辑**　[App.vue](src/App.vue) 根据设备选择桌面或移动视图。界面通过 Pinia 访问工程状态。修改消息、拆分场景等操作集中在 [logCommands.ts](src/stores/project/logCommands.ts)，其编辑流程会捕获撤销快照，并在修改后重新整理文档、场景和消息的索引。
+3. **导出**　[useExporter.ts](src/composables/application/useExporter.ts) 读取文档、视图设置和样式规则，由 [flattener.ts](src/io/export/flattener.ts) 生成线性的 `ExportRow`。各[格式适配器](src/io/export/adapters)结合模板与图片资源生成目标文件。排查导出差异时，可以先检查导出行是否正确，再检查对应适配器的输出。
+
+## 按改动定位实现与测试
+
+| 要改什么               | 实现入口                                                                                                                 | 相关测试                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| 支持一种聊天记录格式   | 在[文本适配器](src/io/import/importAdapters.ts)中实现格式识别和行解析，可参考[输入样例](tests/fixtures/import)           | [导入适配器测试](tests/io/import/importAdapters.test.ts)                                         |
+| 接入一个远程日志来源   | 实现 [LogSourceAdapter](src/io/import/sources/types.ts)，加入[来源注册表](src/io/import/sources/registry.ts)             | [链接解析](tests/io/import/remoteLink.test.ts)、[远程读取](tests/io/import/remoteReader.test.ts) |
+| 修改消息编辑或角色染色 | [工程状态与编辑命令](src/stores/project)、[样式计算](src/editor/styleEngine.ts)                                          | [工程状态测试](tests/stores/project)、[样式规则测试](tests/editor/styleEngine.test.ts)           |
+| 调整导出模板或图片输出 | [模板解析](src/io/export/templateParser.ts)、[导出适配器](src/io/export/adapters)                                        | [文本、HTML 和 DOCX 导出测试](tests/io/export)                                                   |
+| 修改桌面或移动交互     | 从[视图入口](src/views)找到对应[组件](src/components)，快捷键与拖拽逻辑在[交互 composables](src/composables/interaction) | [交互测试](tests/composables/interaction)、[界面状态测试](tests/stores/ui)                       |
+
+## 工程保存与兼容性
+
+普通日志导入会追加文档。恢复快照和导入工程 JSON 会替换整个工作区。这三种操作都会清空撤销历史。
+
+- **浏览器快照**由用户手动保存和恢复，通过 Dexie 写入 IndexedDB。修改存储结构时需要考虑旧 localStorage 存档的迁移。[存储实现](src/io/storage) · [快照测试](tests/io/storage/projectStorage.test.ts)
+- **工程 JSON** 用于备份和跨设备迁移，包含日志、样式规则、工程视图设置和已保存的图片。修改文件格式时，应同时检查 [TypeScript 类型](src/types/projectFile.ts)、[v3 JSON Schema](src/io/storage/schemas/project-v3.schema.json)、[读取与校验逻辑](src/io/storage/projectFile.ts)及[工程文件测试](tests/io/storage/project.test.ts)。
+- **导出模板和界面偏好**单独保存在浏览器本地。撤销历史只在当前会话中有效。
+
+## 构建与发布
+
+推送到 `main` 或手动运行 [Pages 工作流](.github/workflows/deploy.yml)会执行常规构建并发布 `dist/`。默认部署路径为 `/Freecell-log-studio/`，部署到域名根目录或其他子路径时需调整 [Vite 配置](vite.config.ts)中的 `base`。
+
+离线版与常规构建共用 `dist/`。在 POSIX shell 中运行 `pnpm build:single`；在 PowerShell 中使用：
+
+```powershell
+$env:VITE_SINGLE_FILE = "true"
+try { pnpm build } finally { Remove-Item Env:VITE_SINGLE_FILE }
 ```
 
----
+手动运行 [Release 工作流](.github/workflows/release.yml)并指定新版本号，会更新包版本、提交改动、创建标签，并将单文件 HTML 上传为 Release 附件。离线版的远程链接导入仍需联网。
 
-## 核心功能详解
+## 许可与致谢
 
-### 身份管理
-
-提供两种管理模式：
-
-- **按角色名**：以 `playerName` 为维度聚合
-- **按账号**：以 `account` 为维度聚合
-
-支持批量改名、角色分配（玩家/NPC/主持人/骰子/观众）和自定义染色。
-
-### 样式规则
-
-- **系统规则**：自动为每个身份生成基础规则
-- **自定义规则**：支持多条件筛选
-- **优先级**：数字越大越优先，高优先级覆盖低优先级
-- **样式效果**：颜色、加粗和斜体可独立启用
-- **作用范围**：可配置仅名称、仅内容或全部
-- **选区绑定**：可将当前选中的消息直接绑定到规则
-
-### 导出模板
-
-支持自定义占位符语法：
-
-| 占位符             | 说明                           |
-| ------------------ | ------------------------------ |
-| `{{name}}`         | 角色名                         |
-| `{{account}}`      | 账号                           |
-| `{{content}}`      | 消息内容                       |
-| `{{time}}`         | 时间                           |
-| `{{nameColor}}`    | 角色名颜色 Hex 值              |
-| `{{contentColor}}` | 内容颜色 Hex 值                |
-| `{{imageName}}`    | 图片附件名称（图片消息）       |
-| `{{imageUrl}}`     | 原始链接纯文本（图片消息）     |
-| `{{image}}`        | 由适配器处理的图片（图片消息） |
-| `\t`               | 制表符                         |
-| `\n`               | 换行符                         |
-
-可配置项：
-
-- 文件后缀（仅用于 TEXT 导出，HTML / DOCX 使用固定后缀）
-- 玩家名、账号和时间的字段格式
-- 消息分隔符
-- 幕间分隔符（对应文档之间的分隔）
-- 场景分隔符
-- 消息布局模板
-- 图片消息模板
-
-例如，玩家名格式设置为 `{{name}}`、账号格式为 `({{account}})`、时间格式为 `{{time}}`，消息布局填写：
-
-```text
-{{name}}{{account}} {{time}}\n{{content}}
-```
-
-消息分隔符填写 `\n\n`，即可按标准日志布局输出。幕间和场景分隔符中的 `{{name}}` 分别表示文档名和场景名。
-
-“隐藏场外消息”和“隐藏指令消息”也会从导出预览、文件及导出到剪切板的内容中排除对应消息。“显示已隐藏消息”只影响编辑区，不会将这些消息重新加入导出，工程 JSON 仍保留全部消息。
-
-每张附件在正文之后独立导出，使用图片消息模板。
-
-`{{image}}` 优先读取本地副本：TEXT 输出 Data URI，可自行填写 `![{{imageName}}]({{image}})` 或 `[img]{{image}}[/img]` 以适配 Markdown/BBCode；HTML/DOC 内嵌图片；DOCX 将本地图片写入文件，WebP 转为 PNG，大图按页面等比缩小。
-
-没有本地副本时，TEXT/DOCX 输出原始链接，HTML/DOC 使用远程图片链接，没有链接时使用 `[图片]` 作为占位符。
-
-`{{imageUrl}}` 始终只输出原始链接纯文本，不会被替换为二进制或图片标签，导出不会自动下载远程资源。
-
-### 快捷键
-
-| 快捷键             | 功能           |
-| ------------------ | -------------- |
-| `Ctrl + A`         | 全选           |
-| `Esc`              | 取消选择       |
-| `Ctrl + C`         | 复制           |
-| `Ctrl + V`         | 粘贴           |
-| `Ctrl + Z`         | 撤销           |
-| `Ctrl + Y`         | 重做           |
-| `Ctrl + Shift + Z` | 重做           |
-| `Ctrl + F`         | 打开/聚焦搜索  |
-| `Ctrl + H`         | 替换所选消息   |
-| `Ctrl + E`         | 合并选中消息   |
-| `Ctrl + ↑/↓`       | 选中上/下一条  |
-| `Ctrl + D`         | 选中相同发言人 |
-| `Ctrl + /`         | 切换 OOC 标记  |
-| `Ctrl + \`         | 切换指令标记   |
-| `Ctrl + Backspace` | 删除选中消息   |
-| `Ctrl + Delete`    | 删除选中消息   |
-| `Ctrl + S`         | 保存到本地     |
-| `Ctrl + P`         | 导出预览       |
-| `Ctrl + B`         | 切换左侧边栏   |
-| `Ctrl + I`         | 切换右侧边栏   |
-| `Ctrl + K`         | 打开帮助文档   |
-| `Enter`            | 跳转到搜索结果 |
-
-> 在 macOS 上，可以使用 `Command` 代替快捷键表中的 `Ctrl`；替换使用 `Command + Option + F`，快捷键按当前焦点所在面板执行，输入框和文本编辑区内不触发全局快捷键。
-
----
-
-## 本地存储
-
-“保存到本地”或 `Ctrl + S` 将当前工作状态保存为当前浏览器的本地快照，不会下载文件。当前工程不会自动保存，也不会在刷新后自动恢复；请手动保存并从本地工程入口恢复。快照包括：
-
-- 所有文档、场景、消息数据
-- 样式规则配置
-- 与工程相关的视图设置
-
-单条消息支持通过链接或本地文件插入图片，图片固定显示在文字之后，可修改名称、调整顺序或移除，支持 PNG、JPEG、GIF、WebP，每张不超过 20 MB。
-
-日志导入支持提取 CQ 图片码和 HTML 图片标签，图片按出现顺序显示在正文之后。远程图片在导入完成后后台保存副本；只有平台文件标识、无法访问的本地路径或无效链接会保留为可编辑的图片占位。Markdown 图片语法暂不转换。
-
-工程 JSON 保存上述数据和已保存的图片，用于备份和跨设备迁移；导入工程或恢复本地快照会替换整个工作区，有现有内容时会询问确认。普通日志导入则追加为新文档。
-
-撤销/重做历史不写入工程文件，导入日志、导入工程或恢复快照时会清空。导出模板配置、当前选中的导出模板及其他 UI 偏好设置分别保存在浏览器本地，不包含在工程 JSON 中。
-
-工程快照使用 Dexie 管理的 IndexedDB 保存；旧 localStorage 存档会自动迁移，原始数据保留为备份，完成标记防止重复导入。轻量设置仍使用 localStorage。
-
-浏览器快照受站点、浏览器和存储空间限制，清除站点数据会丢失快照。空间不足或存储不可用时显示错误，不会自动删除旧工程；重要工程请另行导出 JSON 备份。
-
-## License
-
-MIT
-
----
-
-感谢[shiqi](https://github.com/shiqi2021)对本项目作出的贡献
+项目采用 [MIT 许可证](LICENSE)。感谢 [shiqi](https://github.com/shiqi2021) 对项目的贡献。
