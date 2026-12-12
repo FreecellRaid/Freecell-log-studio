@@ -25,7 +25,8 @@
             >
                 <PanelHost
                     :panel="item.panel"
-                    :show-header="item.side === 'left'"
+                    :show-header="false"
+                    :side="item.side"
                     @close="layout.closeSide(item.side)"
                 />
             </Teleport>

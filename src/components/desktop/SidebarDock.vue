@@ -52,10 +52,25 @@
 
         <div v-show="open" class="side-panel" :style="{ width: width + 'px' }">
             <header
-                v-if="side === 'right'"
+                v-show="panel"
+                v-command-scope="{ area: 'panel', panel: panel ?? 'inspector' }"
                 class="panel-header right-panel-header"
             >
-                <nav class="header-title panel-titles" aria-label="右侧面板">
+                <EditableText
+                    v-if="renaming && panel === 'chunkList'"
+                    edit-on-mount
+                    @finished="renaming = false"
+                />
+                <div v-else-if="side === 'left'" class="header-title">
+                    <h3>
+                        {{ slots.find((item) => item.name === panel)?.title }}
+                    </h3>
+                </div>
+                <nav
+                    v-else
+                    class="header-title panel-titles"
+                    aria-label="右侧面板"
+                >
                     <button
                         v-for="(item, index) in slots"
                         :key="item.name"
@@ -67,10 +82,11 @@
                         :data-insert="indicator(index)"
                         type="button"
                         class="panel-title"
+                        :title="item.title"
                         :aria-pressed="panel === item.name"
                         @click="handleNavClick(item.name)"
                     >
-                        {{ item.title }}
+                        {{ item.label }}
                     </button>
                     <span
                         v-if="panel === 'inspector' && messageCount"
@@ -79,10 +95,22 @@
                         {{ messageCount }}
                     </span>
                 </nav>
+                <div class="dock-actions" :id="'dock-actions-' + side" />
+                <button
+                    v-if="panel === 'chunkList' && !renaming"
+                    type="button"
+                    class="panel-header-action-button icon-interactive"
+                    title="编辑项目名"
+                    aria-label="编辑项目名"
+                    @click="renaming = true"
+                >
+                    <Pencil class="ui-icon" />
+                </button>
                 <button
                     class="panel-header-action-button icon-interactive"
                     type="button"
                     title="关闭"
+                    v-if="side === 'right'"
                     aria-label="关闭右侧栏"
                     @click="editorLayout.closeSide(side)"
                 >
@@ -108,7 +136,9 @@
 <script setup lang="ts">
 import { useLayoutStore } from '@/stores/ui/layoutStore';
 
-import { Settings, X } from '@lucide/vue';
+import EditableText from '@/components/common/input/EditableText.vue';
+import { vCommandScope } from '@/directives/commandScope';
+import { Settings, X, Pencil } from '@lucide/vue';
 import { panelSlots } from '@/components/panels/panelSlots';
 import type { DockPanel } from '@/types/editorLayout';
 import {
@@ -154,6 +184,10 @@ const open = computed(() =>
 const width = computed(() =>
     props.side === 'left' ? uiStore.leftPanelWidth : uiStore.rightPanelWidth,
 );
+const renaming = ref(false);
+watch([panel, open], () => {
+    renaming.value = false;
+});
 const showSettings = ref(false);
 const closeSettings = () => {
     showSettings.value = false;
@@ -290,16 +324,25 @@ async function drop(event: DragEvent) {
 .panel-title[data-insert='after'] {
     box-shadow: 2px 0 var(--active-accent);
 }
+.dock-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
 .right-panel-header {
+    gap: 4px;
     border-bottom: 1px solid var(--border-color);
 }
 
 .panel-titles {
     min-width: 0;
-    flex-wrap: wrap;
+    overflow-x: auto;
+    flex-wrap: nowrap;
 }
 
 .panel-title {
+    white-space: nowrap;
     border: 0;
     padding: 0;
     background: transparent;

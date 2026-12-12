@@ -3,10 +3,7 @@
         class="panel"
         v-command-scope="{ area: 'panel', panel: 'exportFormat' }"
     >
-        <div class="panel-header">
-            <div class="header-title">
-                <h3>导出模板</h3>
-            </div>
+        <PanelHeading panel="exportFormat">
             <button
                 class="panel-header-action-button icon-interactive"
                 @click="handleCreateFormat"
@@ -14,7 +11,7 @@
             >
                 <Plus class="ui-icon" />
             </button>
-        </div>
+        </PanelHeading>
 
         <div class="panel-block-list">
             <div v-if="exportStore.formats.length === 0" class="empty-hint">
@@ -302,6 +299,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 import { vCommandScope } from '@/directives/commandScope';
 import { computed, ref } from 'vue';

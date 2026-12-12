@@ -507,7 +507,10 @@ export const useLogCommands = defineStore('logCommands', () => {
         );
     }
 
-    function createDocument(docName = '未命名文档') {
+    function createDocument(
+        docName = '未命名文档',
+        insertIndex = logStore.documents.length,
+    ) {
         const docId = generateId();
         const chunkId = generateId();
         const document = {
@@ -529,7 +532,7 @@ export const useLogCommands = defineStore('logCommands', () => {
         executeEdit(
             true,
             () => {
-                logStore.documents.push(document);
+                logStore.documents.splice(insertIndex, 0, document);
             },
             { syncProjectName: true, syncSystemRules: false },
         );

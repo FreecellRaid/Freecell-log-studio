@@ -1,9 +1,6 @@
 <template>
     <div class="panel" v-command-scope="{ area: 'panel', panel: 'inspector' }">
-        <header v-if="showHeader" class="panel-header">
-            <div class="header-title">
-                <h3>消息详情</h3>
-            </div>
+        <PanelHeading v-if="showHeader" panel="inspector">
             <button
                 type="button"
                 class="panel-header-action-button icon-interactive"
@@ -13,7 +10,7 @@
             >
                 <X class="ui-icon" />
             </button>
-        </header>
+        </PanelHeading>
 
         <div class="inspector-content">
             <div v-if="!selectedItems.length" class="panel-empty-hint">
@@ -64,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { vCommandScope } from '@/directives/commandScope';
 import { useSelectionStore } from '@/stores/editor/selectionStore';
 import { useEditorSessionStore } from '@/stores/editor/editorSessionStore';

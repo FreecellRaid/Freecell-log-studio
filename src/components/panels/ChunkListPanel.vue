@@ -1,17 +1,6 @@
 <template>
     <div class="panel" v-command-scope="{ area: 'panel', panel: 'chunkList' }">
-        <div class="panel-header">
-            <div class="header-title">
-                <h3><EditableName /></h3>
-            </div>
-            <button
-                class="header-action-button"
-                title="新建文档"
-                @click="handleCreateDocument"
-            >
-                <Plus class="ui-icon" />
-            </button>
-        </div>
+        <PanelHeading panel="chunkList"></PanelHeading>
 
         <div ref="scrollContainerRef" class="chunk-list-scroll">
             <template
@@ -86,6 +75,14 @@
                         <span class="doc-count">{{ doc.chunks.length }}</span>
 
                         <div class="doc-actions">
+                            <button
+                                class="action-button"
+                                title="在下方新建文档"
+                                aria-label="在下方新建文档"
+                                @click.stop="handleCreateDocument(docIndex + 1)"
+                            >
+                                <FilePlus class="ui-icon" />
+                            </button>
                             <button
                                 v-if="doc.chunks.length === 0"
                                 class="action-button"
@@ -255,11 +252,19 @@
 </template>
 
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import EditableName from '@/components/common/input/EditableText.vue';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 
 import { vCommandScope } from '@/directives/commandScope';
-import { ChevronRight, ChevronsDown, Plus, Trash2, Upload } from '@lucide/vue';
+import {
+    ChevronRight,
+    ChevronsDown,
+    FilePlus,
+    Plus,
+    Trash2,
+    Upload,
+} from '@lucide/vue';
 import { nextTick, reactive, ref } from 'vue';
 import {
     useChunkDragDrop,
@@ -304,8 +309,8 @@ function handleRemoveDoc(docId: string) {
     }
 }
 
-function handleCreateDocument() {
-    const docId = logCommands.createDocument();
+function handleCreateDocument(index: number) {
+    const docId = logCommands.createDocument(undefined, index);
     startDocumentRename(docId, '未命名文档');
 }
 
@@ -690,5 +695,10 @@ function withScrollAnchor(action: () => void) {
 .action-button-warning:hover,
 .action-button-warning:focus-visible {
     color: var(--color-warning);
+}
+@media (hover: none) {
+    .doc-actions {
+        display: flex;
+    }
 }
 </style>

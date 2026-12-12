@@ -3,12 +3,11 @@
         class="panel resource-panel"
         v-command-scope="{ area: 'panel', panel: 'resources' }"
     >
-        <header class="panel-header">
-            <div class="header-title"><h3>资源管理</h3></div>
+        <PanelHeading panel="resources">
             <span class="resource-total">
                 {{ panel.resources.length }} 张图片
             </span>
-        </header>
+        </PanelHeading>
         <div class="resource-toolbar">
             <span>已选 {{ panel.selectedCount }} 项</span>
             <button
@@ -103,6 +102,7 @@
     </section>
 </template>
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { vCommandScope } from '@/directives/commandScope';
 import { Download, SquareCheckBig, Trash2 } from '@lucide/vue';
 import { RecycleScroller } from 'vue-virtual-scroller';

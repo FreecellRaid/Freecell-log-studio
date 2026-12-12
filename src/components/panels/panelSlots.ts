@@ -9,9 +9,14 @@ import {
 import type { LeftPanel } from '@/types/editorLayout';
 
 export const leftSlots = [
-    { name: 'chunkList', label: '场景', title: '文件列表', icon: FolderOpen },
-    { name: 'coloring', label: '样式', title: '样式', icon: Palette },
-    { name: 'search', label: '搜索', title: '搜索过滤', icon: Search },
+    { name: 'chunkList', label: '场景', title: '场景列表', icon: FolderOpen },
+    {
+        name: 'coloring',
+        label: '样式',
+        title: '角色管理与样式规则',
+        icon: Palette,
+    },
+    { name: 'search', label: '搜索', title: '搜索与筛选', icon: Search },
     {
         name: 'exportFormat',
         label: '模板',
@@ -27,7 +32,7 @@ export const leftSlots = [
 }[];
 
 export const rightSlots = [
-    { name: 'inspector', title: '消息详情', icon: ListFilter },
+    { name: 'inspector', label: '详情', title: '消息详情', icon: ListFilter },
 ] as const;
 
 export const panelSlots = [...leftSlots, ...rightSlots];

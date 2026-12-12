@@ -4,10 +4,7 @@
         class="panel"
         v-command-scope="{ area: 'panel', panel: 'search' }"
     >
-        <div class="panel-header">
-            <div class="header-title">
-                <h3>搜索与筛选</h3>
-            </div>
+        <PanelHeading panel="search">
             <div class="search-header-actions">
                 <button
                     type="button"
@@ -37,7 +34,7 @@
                     <FunnelIcon v-else class="ui-icon" />
                 </button>
             </div>
-        </div>
+        </PanelHeading>
 
         <div ref="controlsRef" class="search-controls" :style="controlsStyle">
             <div class="search-input-wrapper">
@@ -318,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { vCommandScope } from '@/directives/commandScope';
 import {
     CornerDownRight,

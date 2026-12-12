@@ -47,7 +47,7 @@ const props = defineProps<{
     paneId?: string;
     editOnMount?: boolean;
 }>();
-const emit = defineEmits<{ started: [] }>();
+const emit = defineEmits<{ started: []; finished: [] }>();
 const log = useLogStore();
 const commands = useLogCommands();
 const session = useEditorSessionStore();
@@ -97,6 +97,7 @@ function start() {
 function finish() {
     if (editing.value) session.stopEditing();
     target.value = null;
+    emit('finished');
 }
 
 function save() {

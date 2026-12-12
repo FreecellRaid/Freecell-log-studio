@@ -3,9 +3,7 @@
         class="panel coloring-panel"
         v-command-scope="{ area: 'panel', panel: 'coloring' }"
     >
-        <header class="panel-header">
-            <div class="header-title"><h3>角色管理与样式规则</h3></div>
-        </header>
+        <PanelHeading panel="coloring"></PanelHeading>
         <div ref="sections" class="coloring-sections">
             <IdentityPanel
                 class="coloring-section"
@@ -46,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { vCommandScope } from '@/directives/commandScope';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
