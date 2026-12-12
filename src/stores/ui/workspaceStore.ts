@@ -10,7 +10,7 @@ import type {
 function emptyPane(): WorkspacePane {
     return { paneId: generateId(), view: { kind: 'empty' } };
 }
-function sameView(a: WorkspaceView, b: WorkspaceView) {
+export function sameView(a: WorkspaceView, b: WorkspaceView) {
     if (a.kind !== b.kind) return false;
     if (a.kind === 'scene')
         return b.kind === 'scene' && a.chunkId === b.chunkId;

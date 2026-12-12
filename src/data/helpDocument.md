@@ -109,6 +109,6 @@
 | `Ctrl + P`         | 导出预览                           |
 | `Ctrl + B`         | 切换左侧边栏                       |
 | `Ctrl + I`         | 切换右侧边栏                       |
-| `Ctrl + K`         | 打开帮助文档                       |
+| `Ctrl + K`         | 快速打开场景、模板、面板或帮助视图 |
 
 _注：macOS 使用 Command 代替 Ctrl，使用 cmd + opt + F进行搜索_

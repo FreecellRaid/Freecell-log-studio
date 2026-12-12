@@ -83,6 +83,24 @@ describe('keyboard shortcut boundaries', () => {
         expect(unknown.preventDefault).not.toHaveBeenCalled();
     });
 
+    it('opens quick open from inputs with only Ctrl+K or Command+K', () => {
+        const dispatch = vi.fn();
+        const { handleBrowserShortcut } = createShortcutHandlers(dispatch);
+        for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+            handleBrowserShortcut(
+                keyEvent('k', { ...modifier, target: new InputStub() }),
+            );
+            for (const extra of [
+                { shiftKey: true },
+                { altKey: true },
+                { isComposing: true },
+            ]) {
+                handleBrowserShortcut(keyEvent('k', { ...modifier, ...extra }));
+            }
+        }
+        expect(dispatch.mock.calls).toEqual([['quickOpen'], ['quickOpen']]);
+    });
+
     it('preserves capture-phase search and replacement shortcuts inside inputs', () => {
         const dispatch = vi.fn();
         const { handleBrowserShortcut } = createShortcutHandlers(dispatch);

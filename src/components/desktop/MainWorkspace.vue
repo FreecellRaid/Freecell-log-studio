@@ -11,7 +11,12 @@
                 v-for="(pane, index) in workspacePanes"
                 :key="pane.paneId"
             >
-                <div class="workspace-pane" :style="getPaneStyle(index)">
+                <div
+                    :data-workspace-pane="pane.paneId"
+                    tabindex="-1"
+                    class="workspace-pane"
+                    :style="getPaneStyle(index)"
+                >
                     <WorkspaceView :pane="pane" />
                 </div>
 

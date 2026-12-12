@@ -22,6 +22,7 @@
             <h4><EditableName /></h4>
             <p>({{ logStore.totalMessages }} 条消息)</p>
         </div>
+        <QuickOpenButton compact />
         <div
             class="mobile-import-container"
             v-click-outside="closeImportPopover"
@@ -64,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import QuickOpenButton from '@/components/common/QuickOpenButton.vue';
 import EditableName from '@/components/common/input/EditableText.vue';
 import { defineAsyncComponent, ref } from 'vue';
 import { Download, PanelLeftOpen, Upload } from '@lucide/vue';
@@ -122,6 +124,7 @@ function handleLinkImport() {
 
 <style scoped>
 .mobile-topbar {
+    position: relative;
     height: calc(48px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 10px 0;
     display: flex;

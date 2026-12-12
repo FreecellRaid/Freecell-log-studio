@@ -47,6 +47,9 @@
                 <ExternalLink class="ui-icon link-icon" />
             </a>
         </div>
+        <div class="quick-open">
+            <QuickOpenButton />
+        </div>
         <div class="global-actions" v-click-outside="closeAllPopovers">
             <button
                 class="icon-interactive icon-button-warning"
@@ -150,6 +153,7 @@
 </template>
 
 <script setup lang="ts">
+import QuickOpenButton from '@/components/common/QuickOpenButton.vue';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
 import { ref } from 'vue';
@@ -260,13 +264,20 @@ function handleClearAll() {
 </script>
 
 <style scoped>
+.top-bar {
+    display: flex;
+    gap: 16px;
+}
+
+.quick-open {
+    flex-grow: 1;
+    max-width: 500px;
+    margin: auto;
+}
+
 .top-bar :deep(.ui-icon) {
     width: 16px;
     height: 16px;
-}
-
-.global-actions {
-    margin-left: auto;
 }
 
 .global-actions > button,
@@ -300,20 +311,29 @@ function handleClearAll() {
 .project-name {
     display: flex;
     align-items: center;
-    font-size: 16px;
+    gap: 4px;
 }
 
-.project-entry {
-    border: none;
-    background: transparent;
-    color: inherit;
-    padding: 0;
-    cursor: pointer;
+.topbar-links {
+    display: flex;
+    align-items: left;
+    gap: 12px;
+    margin-top: 4px;
 }
 
-.project-entry:hover,
-.project-entry:focus-visible {
-    color: var(--icon-color-strong);
+.link-item {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.link-item:hover {
+    color: var(--active-accent);
+    transition: color 0.2s;
 }
 
 .icon-project {
@@ -355,28 +375,5 @@ function handleClearAll() {
 .import-popover {
     top: 35px;
     right: -10px;
-}
-
-.topbar-links {
-    display: flex;
-    align-items: left;
-    gap: 12px;
-    margin-left: 16px;
-    margin-top: 4px;
-}
-
-.link-item {
-    font-size: 13px;
-    color: var(--text-muted);
-    text-decoration: none;
-    transition: color 0.2s;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.link-item:hover {
-    color: var(--active-accent);
-    transition: color 0.2s;
 }
 </style>

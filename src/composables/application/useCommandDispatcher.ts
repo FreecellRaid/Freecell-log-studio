@@ -28,7 +28,7 @@ export type CommandType =
     | 'delete'
     | 'toggleLeft'
     | 'toggleRight'
-    | 'openHelp'
+    | 'quickOpen'
     | 'openSearch'
     | 'undo'
     | 'redo'
@@ -119,7 +119,9 @@ export function useCommandDispatcher() {
         const globalActions: Partial<Record<CommandType, () => void>> = {
             toggleLeft: () => navigation.togglePanel(),
             toggleRight: () => navigation.toggleInspector(),
-            openHelp: navigation.showHelp,
+            quickOpen: () => {
+                useUiStore().quickOpen = true;
+            },
             openSearch: () => {
                 navigation.openPanel('search');
                 navigation.activatePanel('search');

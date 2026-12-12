@@ -33,9 +33,9 @@ export function createShortcutHandlers(
             (event.ctrlKey || event.metaKey) &&
             !event.altKey &&
             !event.shiftKey &&
-            key === 'f'
+            (key === 'f' || (key === 'k' && event.ctrlKey !== event.metaKey))
         )
-            command = 'openSearch';
+            command = key === 'k' ? 'quickOpen' : 'openSearch';
         else if (
             (event.ctrlKey &&
                 !event.metaKey &&
@@ -82,9 +82,9 @@ export function createShortcutHandlers(
         else if (isModKey && key === 'b') command = 'toggleLeft';
         // 这里是为了避免打不开 dev tools
         else if (isModKey && !shift && key === 'i') command = 'toggleRight';
-        else if (isModKey && key === 'k') command = 'openHelp';
         else if (isModKey && key === 's') command = 'save';
-        else if (isModKey && key === 'p') command = 'export';
+        else if (isModKey && !shift && !event.altKey && key === 'p')
+            command = 'export';
         else if (isModKey && key === 'backspace') command = 'delete';
         else if (isModKey && key === 'delete') command = 'delete';
         else if (isModKey && key === 'arrowup') command = 'selectPrevious';

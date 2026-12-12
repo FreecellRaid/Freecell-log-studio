@@ -65,6 +65,7 @@ function readLegacyThemeMode(systemDark: boolean): ThemeMode {
 }
 
 function uiStore() {
+    const quickOpen = ref(false);
     const legacyUiSettings = readLegacyUiSettings();
     const coloringIdentityExpanded = ref(true);
     const coloringRulesExpanded = ref(true);
@@ -133,6 +134,7 @@ function uiStore() {
     );
 
     return {
+        quickOpen,
         coloringIdentityExpanded,
         coloringRulesExpanded,
         coloringSplitRatio,
