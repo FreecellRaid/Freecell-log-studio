@@ -1,11 +1,16 @@
 import { getLogSource } from './sources/registry';
-import type { RemoteLogRequest } from './sources/types';
+import type {
+    DownloadProgress,
+    DownloadStage,
+    RemoteLogRequest,
+} from './sources/types';
 import { validateRemoteUrl } from './remoteLink';
 import { decodeText } from './textDecoder';
 
 export interface RemoteReadOptions {
     signal?: AbortSignal;
     fetch?: typeof fetch;
+    onProgress?: (progress: DownloadProgress) => void;
     timeoutMs?: number;
     maxBytes?: number;
 }
@@ -20,13 +25,26 @@ export async function readRemoteLog(
     if (options.signal?.aborted) abort();
     else options.signal?.addEventListener('abort', abort, { once: true });
     let timedOut = false;
-    const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-    }, options.timeoutMs ?? 30000);
-    const maxBytes = options.maxBytes ?? 10 * 1024 * 1024;
-    let totalBytes = 0;
-    const readText = async (value: string): Promise<string> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function resetIdleTimer() {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, options.timeoutMs ?? 30000);
+    }
+    const maxBytes = options.maxBytes ?? 32 * 1024 * 1024;
+    const readText = async (
+        value: string,
+        stage: DownloadStage = 'download',
+    ): Promise<string> => {
+        const limit = stage === 'metadata' ? 1024 * 1024 : maxBytes;
+        const sizeError = () =>
+            new Error(
+                `${stage === 'metadata' ? '元信息' : '日志'}超过允许的下载大小（${limit.toLocaleString()} 字节）`,
+            );
+        options.onProgress?.({ stage, loaded: 0 });
+        resetIdleTimer();
         controller.signal.throwIfAborted();
         const url = validateRemoteUrl(value);
         const response = await (options.fetch ?? globalThis.fetch)(url.href, {
@@ -38,11 +56,17 @@ export async function readRemoteLog(
             throw new Error(`日志下载失败（HTTP ${response.status}）`);
         if (response.url) validateRemoteUrl(response.url);
         const declaredSize = Number(response.headers.get('content-length'));
-        if (declaredSize > maxBytes - totalBytes) {
+        if (declaredSize > limit) {
             await response.body?.cancel();
-            throw new Error('日志超过允许的下载大小');
+            throw sizeError();
         }
         if (!response.body) throw new Error('日志服务器未返回内容');
+        let total =
+            declaredSize > 0 && !response.headers.get('content-encoding')
+                ? declaredSize
+                : undefined;
+        options.onProgress?.({ stage, loaded: 0, total });
+        resetIdleTimer();
         const reader = response.body.getReader();
         const chunks: Uint8Array[] = [];
         let size = 0;
@@ -51,16 +75,19 @@ export async function readRemoteLog(
                 controller.signal.throwIfAborted();
                 const chunk = await reader.read();
                 if (chunk.done) break;
+                if (!chunk.value.byteLength) continue;
+                resetIdleTimer();
                 size += chunk.value.byteLength;
-                totalBytes += chunk.value.byteLength;
-                if (totalBytes > maxBytes)
-                    throw new Error('日志超过允许的下载大小');
+                if (size > limit) throw sizeError();
+                if (total !== undefined && size > total) total = undefined;
+                options.onProgress?.({ stage, loaded: size, total });
                 chunks.push(chunk.value);
             }
         } catch (error) {
             await reader.cancel().catch(() => undefined);
             throw error;
         } finally {
+            clearTimeout(timer);
             reader.releaseLock();
         }
         const bytes = new Uint8Array(size);

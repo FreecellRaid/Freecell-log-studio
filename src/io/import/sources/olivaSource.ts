@@ -17,7 +17,9 @@ export const olivaSource: LogSourceAdapter = {
         const url = new URL(API_URL);
         url.searchParams.set('id', request.id);
         url.searchParams.set('m', 'metaData');
-        const metadata: unknown = JSON.parse(await context.readText(url.href));
+        const metadata: unknown = JSON.parse(
+            await context.readText(url.href, 'metadata'),
+        );
         if (
             !metadata ||
             typeof metadata !== 'object' ||

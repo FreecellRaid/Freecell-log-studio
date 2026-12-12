@@ -72,6 +72,61 @@ describe('remote sources', () => {
         ).toBe('rawData');
     });
 
+    it('resets the download budget and progress after Oliva metadata', async () => {
+        const onProgress = vi.fn();
+        const fetcher = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(Response.json({ code: 0 }))
+            .mockResolvedValueOnce(
+                new Response('abc', { headers: { 'content-length': '3' } }),
+            );
+        await readRemoteLog(
+            { source: 'oliva', id: 'test' },
+            { fetch: fetcher, maxBytes: 3, onProgress },
+        );
+        expect(onProgress).toHaveBeenCalledWith({
+            stage: 'metadata',
+            loaded: 0,
+        });
+        expect(onProgress).toHaveBeenLastCalledWith({
+            stage: 'download',
+            loaded: 3,
+            total: 3,
+        });
+    });
+
+    it('allows a long stream while it continues receiving bytes', async () => {
+        vi.useFakeTimers();
+        let stream!: ReadableStreamDefaultController<Uint8Array>;
+        const response = new Response(
+            new ReadableStream({
+                start(c) {
+                    stream = c;
+                },
+            }),
+        );
+        const onProgress = vi.fn();
+        const pending = readRemoteLog(
+            { source: 'url', url: 'https://logs.example/a' },
+            {
+                fetch: async () => response,
+                timeoutMs: 10,
+                onProgress,
+            },
+        );
+        for (let i = 0; i < 3; i++) {
+            await vi.advanceTimersByTimeAsync(8);
+            stream.enqueue(new Uint8Array([65]));
+        }
+        stream.close();
+        expect((await pending).text).toBe('AAA');
+        expect(onProgress).toHaveBeenLastCalledWith({
+            stage: 'download',
+            loaded: 3,
+            total: undefined,
+        });
+    });
+
     it('reports expired logs without attempting to download content', async () => {
         const fetcher = vi
             .fn<typeof fetch>()

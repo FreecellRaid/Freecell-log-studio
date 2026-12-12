@@ -43,8 +43,8 @@ editor_link = "https://freecellraid.github.io/Freecell-log-studio/#" + params
 
 当前限制：
 
-- 单次远程导入总下载上限：**10 MiB**
-- 整体下载超时：**30 秒**
+- 日志正文下载上限：**32 MiB**；青果元信息单独限制为 **1 MiB**
+- 等待响应或连续未收到数据 **30 秒** 后下载超时
 - 以上均可通过 `RemoteReadOptions` 调整
 
 服务错误、超时、过期和格式错误会显示在导入窗口中，用户可重试或取消。
@@ -104,7 +104,7 @@ https://freecellraid.github.io/Freecell-log-studio/#source=sealdice&id=<标识>&
 - 检定等元信息保存在 `meta.sealdice`
 - 正文沿用现有文本清洗规则，包括删除 CQ 码
 
-解压后的内容限制为 **10 MiB**。
+解压后的内容限制为 **32 MiB**。
 
 _暂不支持：服务器的 `client: "Parquet"` 编码。遇到这种日志会明确提示，可先用 `.log export` 导出的 TXT 文件导入。_
 

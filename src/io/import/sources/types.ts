@@ -8,10 +8,18 @@ export interface RemoteLogRequest {
     password?: string;
 }
 
+export type DownloadStage = 'metadata' | 'download';
+
+export interface DownloadProgress {
+    stage: DownloadStage;
+    loaded: number;
+    total?: number;
+}
+
 export interface RemoteSourceContext {
     signal: AbortSignal;
     maxBytes: number;
-    readText: (url: string) => Promise<string>;
+    readText: (url: string, stage?: DownloadStage) => Promise<string>;
 }
 
 export interface LogSourceAdapter {

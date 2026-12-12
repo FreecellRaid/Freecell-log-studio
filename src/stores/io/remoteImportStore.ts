@@ -2,6 +2,7 @@ import { useDialogStore } from '@/stores/ui/dialogStore';
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { resolveRemoteInput } from '@/io/import/remoteLink';
+import type { DownloadProgress } from '@/io/import/sources/types';
 import { readRemoteLog } from '@/io/import/remoteReader';
 import { useFileImport } from '@/composables/application/useImporter';
 import { useLogStore } from '@/stores/project/logStore';
@@ -15,6 +16,8 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
     const visible = computed(() => editorDialogs.isOpen('remoteImport'));
     const input = ref('');
     const loading = ref(false);
+    const progress = ref<DownloadProgress>();
+    const parsing = ref(false);
     const error = ref('');
     const message = ref('');
     const originalEntry = ref<ImportTextEntry>();
@@ -28,6 +31,8 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
 
     function cancel() {
         revision++;
+        progress.value = undefined;
+        parsing.value = false;
         controller?.abort();
         controller = undefined;
         loading.value = false;
@@ -87,8 +92,12 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
             const request = resolveRemoteInput(value);
             const entry = await readRemoteLog(request, {
                 signal: activeController.signal,
+                onProgress(update) {
+                    if (revision === current) progress.value = update;
+                },
             });
             if (current !== revision) return;
+            parsing.value = true;
             originalEntry.value = entry;
             const logs = useLogStore();
             const existing =
@@ -143,6 +152,8 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
     return {
         input,
         loading,
+        parsing,
+        progress,
         error,
         message,
         canDownloadOriginal,
