@@ -28,7 +28,7 @@
                             :key="index"
                             :value="String(index)"
                             :text-value="item.label"
-                            class="dropdown-item"
+                            class="select-menu-item"
                         >
                             <span
                                 class="select-option-label"
@@ -170,28 +170,6 @@ onMounted(() => {
     border: 1px solid var(--border-color);
     border-radius: 4px;
     box-shadow: 0 6px 20px var(--box-shadow);
-}
-
-.dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 5px 8px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-    outline: none;
-    user-select: none;
-}
-
-.dropdown-item[data-highlighted] {
-    background: var(--hover-bg);
 }
 
 :global(.popover-select-viewport) {

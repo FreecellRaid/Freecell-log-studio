@@ -1,5 +1,5 @@
 <template>
-    <header class="mobile-topbar">
+    <header class="mobile-topbar" :class="{ searching: ui.quickOpen }">
         <input
             :ref="setFileInput"
             type="file"
@@ -22,43 +22,45 @@
             <h4><EditableName /></h4>
             <p>({{ logStore.totalMessages }} 条消息)</p>
         </div>
-        <QuickOpenButton compact />
-        <div
-            class="mobile-import-container"
-            v-click-outside="closeImportPopover"
-        >
-            <button
-                class="mobile-topbar-button"
-                type="button"
-                title="导入文档/工程"
-                aria-haspopup="menu"
-                :aria-expanded="showImportPopover"
-                @click.stop="toggleImportPanel"
+        <div class="mobile-topbar-actions">
+            <QuickOpenButton compact />
+            <div
+                class="mobile-import-container"
+                v-click-outside="closeImportPopover"
             >
-                <Upload class="ui-icon" />
-            </button>
-            <div v-if="showImportPopover" class="mobile-import-popover">
-                <ImportPopover
-                    @file="handleSelectFileImport"
-                    @clipboard="handleClipboardImport"
-                    @link="handleLinkImport"
-                />
+                <button
+                    class="mobile-topbar-button"
+                    type="button"
+                    title="导入文档/工程"
+                    aria-haspopup="menu"
+                    :aria-expanded="showImportPopover"
+                    @click.stop="toggleImportPanel"
+                >
+                    <Upload class="ui-icon" />
+                </button>
+                <div v-if="showImportPopover" class="mobile-import-popover">
+                    <ImportPopover
+                        @file="handleSelectFileImport"
+                        @clipboard="handleClipboardImport"
+                        @link="handleLinkImport"
+                    />
+                </div>
             </div>
-        </div>
-        <div
-            class="mobile-export-container"
-            v-click-outside="closeExportPopover"
-        >
-            <button
-                class="mobile-topbar-button"
-                type="button"
-                title="导出记录"
-                @click.stop="toggleExportPanel"
+            <div
+                class="mobile-export-container"
+                v-click-outside="closeExportPopover"
             >
-                <Download class="ui-icon" />
-            </button>
-            <div v-if="showExportPopover" class="mobile-export-popover">
-                <ExportPopover />
+                <button
+                    class="mobile-topbar-button"
+                    type="button"
+                    title="导出记录"
+                    @click.stop="toggleExportPanel"
+                >
+                    <Download class="ui-icon" />
+                </button>
+                <div v-if="showExportPopover" class="mobile-export-popover">
+                    <ExportPopover />
+                </div>
             </div>
         </div>
     </header>
@@ -73,6 +75,7 @@ import ImportPopover from '@/components/popovers/ImportPopover.vue';
 import { vClickOutside } from '@/directives/clickOutside';
 import { useFileImportInput } from '@/composables/application/useImporter';
 import { useRemoteImportStore } from '@/stores/io/remoteImportStore';
+import { useUiStore } from '@/stores/ui/uiStore';
 import { useLogStore } from '@/stores/project/logStore';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
 
@@ -83,6 +86,7 @@ const ExportPopover = defineAsyncComponent(
 const remoteImport = useRemoteImportStore();
 const showImportPopover = ref(false);
 const showExportPopover = ref(false);
+const ui = useUiStore();
 const logStore = useLogStore();
 const mobileUiStore = useMobileUiStore();
 const { setFileInput, triggerImport, handleFileChange, importFromClipboard } =
@@ -134,6 +138,25 @@ function handleLinkImport() {
     flex-shrink: 0;
 }
 
+.mobile-topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 42px);
+    align-items: center;
+    gap: 4px;
+}
+.searching .mobile-topbar-actions {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+}
+.searching > .mobile-topbar-button,
+.searching .mobile-project-summary,
+.searching .mobile-import-container,
+.searching .mobile-export-container {
+    display: none;
+}
+.mobile-topbar.searching {
+    z-index: 110;
+}
 .mobile-project-summary {
     min-width: 0;
     flex: 1;

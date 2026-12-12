@@ -270,7 +270,8 @@ function handleClearAll() {
 }
 
 .quick-open {
-    flex-grow: 1;
+    min-width: 0;
+    flex: 1;
     max-width: 500px;
     margin: auto;
 }

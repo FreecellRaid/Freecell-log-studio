@@ -1,65 +1,71 @@
 <template>
-    <ComboboxRoot
-        ref="combo"
-        v-model:open="ui.quickOpen"
-        ignore-filter
-        loop
-        class="picker"
-        :class="{ compact, expanded: ui.quickOpen }"
-        :reset-search-term-on-select="false"
-        :reset-search-term-on-blur="false"
-        @update:model-value="selectResult"
-    >
-        <ComboboxAnchor>
-            <button
-                v-if="!ui.quickOpen"
-                type="button"
-                class="quick-open-button"
-                :class="{ compact }"
-                aria-label="快速打开"
-                aria-haspopup="listbox"
-                :aria-expanded="ui.quickOpen"
-                ref="trigger"
-                @click="ui.quickOpen = true"
-            >
-                <Search class="ui-icon" />
-                <template v-if="!compact">
-                    <span>搜索场景、模板或面板</span>
-                    <kbd>{{ shortcut }}</kbd>
-                </template>
-            </button>
-
-            <ComboboxInput
-                v-else
-                ref="input"
-                v-model="query"
-                placeholder="搜索场景、导出模板或面板"
-                aria-label="搜索场景、导出模板或面板"
-                @keydown.capture="guardComposition"
-            />
-        </ComboboxAnchor>
-        <ComboboxContent
-            class="results"
-            position="popper"
-            align="start"
-            :side-offset="3"
-            :collision-padding="8"
-            @escape-key-down="restoreFocus"
+    <div class="picker" :class="{ compact, expanded: ui.quickOpen }">
+        <ComboboxRoot
+            ref="combo"
+            v-model:open="ui.quickOpen"
+            ignore-filter
+            loop
+            :reset-search-term-on-select="false"
+            :reset-search-term-on-blur="false"
         >
-            <ComboboxViewport>
-                <ComboboxItem
-                    v-for="row in results"
-                    :key="row.key"
-                    :value="row.key"
-                    class="result"
+            <ComboboxAnchor>
+                <button
+                    v-if="!ui.quickOpen"
+                    type="button"
+                    class="quick-open-button"
+                    :class="compact ? 'mobile-topbar-button' : 'text-button'"
+                    aria-label="快速打开"
+                    aria-haspopup="listbox"
+                    :aria-expanded="ui.quickOpen"
+                    ref="trigger"
+                    @click="ui.quickOpen = true"
                 >
-                    <span>{{ row.title }}</span>
-                    <small>{{ row.detail }}</small>
-                </ComboboxItem>
-                <ComboboxEmpty>没有匹配的结果</ComboboxEmpty>
-            </ComboboxViewport>
-        </ComboboxContent>
-    </ComboboxRoot>
+                    <Search class="ui-icon" />
+                    <template v-if="!compact">
+                        <span>搜索场景、模板或面板</span>
+                        <kbd>{{ shortcut }}</kbd>
+                    </template>
+                </button>
+
+                <ComboboxInput
+                    v-else
+                    ref="input"
+                    class="form-control quick-open-input"
+                    v-model="query"
+                    placeholder="搜索场景、导出模板或面板"
+                    aria-label="搜索场景、导出模板或面板"
+                    @keydown.capture="handleInputKey"
+                />
+            </ComboboxAnchor>
+            <ComboboxContent
+                class="quick-open-results"
+                position="popper"
+                align="start"
+                :side-offset="3"
+                :collision-padding="8"
+                @escape-key-down="restoreFocus"
+            >
+                <ComboboxViewport>
+                    <ComboboxItem
+                        v-for="row in results"
+                        :key="row.key"
+                        :value="row.key"
+                        @select="choose(row)"
+                        @vue:mounted="
+                            row === results[0] && combo?.highlightFirstItem()
+                        "
+                        class="select-menu-item result"
+                    >
+                        <span class="select-option-label">{{ row.title }}</span>
+                        <small>{{ row.detail }}</small>
+                    </ComboboxItem>
+                    <ComboboxEmpty class="empty-result">
+                        没有匹配的结果
+                    </ComboboxEmpty>
+                </ComboboxViewport>
+            </ComboboxContent>
+        </ComboboxRoot>
+    </div>
 </template>
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
@@ -135,8 +141,22 @@ function restoreFocus(event: KeyboardEvent) {
         )?.focus(),
     );
 }
-function guardComposition(event: KeyboardEvent) {
-    if (event.isComposing) event.stopImmediatePropagation();
+function handleInputKey(event: KeyboardEvent) {
+    if (event.isComposing) {
+        event.stopImmediatePropagation();
+        return;
+    }
+    if (event.key !== 'Enter' || event.ctrlKey || event.altKey || event.metaKey)
+        return;
+    // 结果刚更新、组件库尚未设置高亮时，回车仍打开首项。
+    const activeId = (event.target as HTMLInputElement).getAttribute(
+        'aria-activedescendant',
+    );
+    if ((!activeId || !document.getElementById(activeId)) && results.value[0]) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        void choose(results.value[0]);
+    }
 }
 watch(
     () => dialogs.isBlocking,
@@ -259,14 +279,10 @@ const results = computed(() => {
         [r.title, r.detail, r.aliases].join(' ').toLowerCase().includes(term),
     );
 });
-watch(query, async () => {
+watch(results, async () => {
     await nextTick();
     if (ui.quickOpen) combo.value?.highlightFirstItem();
 });
-function selectResult(key: unknown) {
-    const row = results.value.find((row) => row.key === key);
-    if (row) void choose(row);
-}
 async function choose(row: Result) {
     close();
     if (isMobile.value && (mobile.activeOverlay || mobile.bottomPanelOpen))
@@ -284,102 +300,98 @@ async function choose(row: Result) {
 }
 </script>
 <style scoped>
-.quick-open-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.picker {
+    position: relative;
+    width: 100%;
     min-width: 0;
-    margin: 0 auto;
-    padding: 4px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 5px;
-    background: var(--bg-workspace);
-    color: var(--text-muted);
-    cursor: pointer;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
 }
-.quick-open-button span {
+.quick-open-button,
+.quick-open-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    font: inherit;
+}
+.quick-open-button {
+    justify-content: flex-start;
+    gap: 6px;
+    color: var(--text-muted);
+}
+.quick-open-button span,
+.result small {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-.quick-open-button kbd {
-    white-space: nowrap;
-}
-.quick-open-button.compact {
-    width: 42px;
-    height: 42px;
-    justify-content: center;
-    border: 0;
-    background: transparent;
-}
-
-.picker {
-    position: relative;
-    min-width: 0;
-    width: clamp(180px, 30vw, 520px);
-    margin: 0 auto;
-    color: var(--text-primary);
-}
-.picker.compact {
-    width: 42px;
-    margin: 0;
-}
-.picker.compact.expanded {
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    z-index: 110;
-}
-.quick-open-button {
-    width: 100%;
 }
 .quick-open-button kbd {
     margin-left: auto;
-}
-input {
-    width: 100%;
-    padding: 6px 9px;
     font: inherit;
-    color: inherit;
-    background: var(--bg-workspace);
-    border: 1px solid var(--active-accent);
-    border-radius: 5px;
+    font-size: 12px;
+    white-space: nowrap;
 }
-.results {
+.quick-open-input:focus {
+    border-color: var(--active-accent);
+}
+.picker.compact {
+    width: 42px;
+    flex-shrink: 0;
+}
+.compact .quick-open-button {
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+    color: var(--icon-color);
+}
+.picker.compact.expanded {
+    width: 100%;
+}
+.compact .quick-open-input {
+    height: 40px;
+    font-size: 14px;
+    background: var(--bg-secondary);
+}
+:global(.quick-open-results) {
     box-sizing: border-box;
     width: var(--reka-combobox-trigger-width);
-    max-height: min(50dvh, 420px);
+    max-height: min(
+        50dvh,
+        420px,
+        var(--reka-combobox-content-available-height)
+    );
     overflow: auto;
     padding: 4px;
-    background: var(--bg-workspace);
+    background: var(--bg-topbar);
     border: 1px solid var(--border-color);
-    border-radius: 5px;
-    box-shadow: 0 6px 16px var(--box-shadow);
+    border-radius: 4px;
+    box-shadow: 0 6px 20px var(--box-shadow);
 }
 .result {
-    display: flex;
-    width: 100%;
-    gap: 10px;
-    align-items: center;
-    text-align: left;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 3px;
-    cursor: pointer;
+    box-sizing: border-box;
+    min-height: 24px;
 }
-.result:hover,
-.result[data-highlighted] {
-    background: var(--selection-bg);
+:global(.quick-open-results .select-menu-item[data-highlighted]),
+:global(
+    .quick-open-results:not(:has([data-highlighted]))
+        .select-menu-item:first-of-type
+) {
+    background-color: var(--selection-bg);
+    color: var(--text-primary);
 }
-.results span,
-.results small {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.compact .result {
+    min-height: 40px;
 }
-.results small,
-.results p {
+.result small {
+    max-width: 50%;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.empty-result {
+    padding: 5px 8px;
+    font-size: 12px;
     color: var(--text-muted);
 }
 </style>
