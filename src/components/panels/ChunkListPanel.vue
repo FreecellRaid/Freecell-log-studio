@@ -72,7 +72,6 @@
                         >
                             {{ doc.docName }}
                         </span>
-                        <span class="doc-count">{{ doc.chunks.length }}</span>
 
                         <div class="doc-actions">
                             <button
@@ -80,14 +79,6 @@
                                 title="在下方新建文档"
                                 aria-label="在下方新建文档"
                                 @click.stop="handleCreateDocument(docIndex + 1)"
-                            >
-                                <FilePlus class="ui-icon" />
-                            </button>
-                            <button
-                                v-if="doc.chunks.length === 0"
-                                class="action-button"
-                                title="新建场景"
-                                @click.stop="handleCreateChunk(doc.docId, 0)"
                             >
                                 <Plus class="ui-icon" />
                             </button>
@@ -99,6 +90,7 @@
                                 <Trash2 class="ui-icon" />
                             </button>
                         </div>
+                        <span class="doc-count">{{ doc.chunks.length }}</span>
                     </div>
 
                     <div
@@ -257,14 +249,7 @@ import EditableName from '@/components/common/input/EditableText.vue';
 import { useWorkspaceStore } from '@/stores/ui/workspaceStore';
 
 import { vCommandScope } from '@/directives/commandScope';
-import {
-    ChevronRight,
-    ChevronsDown,
-    FilePlus,
-    Plus,
-    Trash2,
-    Upload,
-} from '@lucide/vue';
+import { ChevronRight, ChevronsDown, Plus, Trash2, Upload } from '@lucide/vue';
 import { nextTick, reactive, ref } from 'vue';
 import {
     useChunkDragDrop,
@@ -542,6 +527,8 @@ function withScrollAnchor(action: () => void) {
 .doc-header {
     display: flex;
     align-items: center;
+    min-height: 22px;
+    box-sizing: content-box;
     padding: 8px 12px;
     cursor: grab;
     user-select: none;
@@ -560,13 +547,18 @@ function withScrollAnchor(action: () => void) {
 .doc-name {
     flex: 1;
     font-size: 13px;
-    margin-right: 48px;
+    min-width: 0;
+    margin-right: clamp(4px, 6%, 24px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .doc-count {
+    flex: none;
+    min-width: 2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
     font-size: 11px;
     color: var(--text-muted);
     margin-left: 4px;
@@ -627,7 +619,8 @@ function withScrollAnchor(action: () => void) {
 }
 
 .chunk-name {
-    margin-right: 48px;
+    min-width: 0;
+    margin-right: clamp(4px, 6%, 24px);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -669,11 +662,15 @@ function withScrollAnchor(action: () => void) {
 }
 
 .chunk-item:hover .chunk-actions,
-.doc-header:hover .doc-actions {
+.doc-header:hover .doc-actions,
+.doc-header:focus-within .doc-actions {
     display: flex;
 }
 
 .action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
     padding: 0px 2px;

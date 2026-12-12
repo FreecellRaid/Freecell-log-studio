@@ -62,9 +62,7 @@
                     @finished="renaming = false"
                 />
                 <div v-else-if="side === 'left'" class="header-title">
-                    <h3>
-                        {{ slots.find((item) => item.name === panel)?.title }}
-                    </h3>
+                    <h3 :title="leftTitle">{{ leftTitle }}</h3>
                 </div>
                 <nav
                     v-else
@@ -88,12 +86,6 @@
                     >
                         {{ item.label }}
                     </button>
-                    <span
-                        v-if="panel === 'inspector' && messageCount"
-                        class="count"
-                    >
-                        {{ messageCount }}
-                    </span>
                 </nav>
                 <div class="dock-actions" :id="'dock-actions-' + side" />
                 <button
@@ -151,7 +143,7 @@ import {
     onUnmounted,
 } from 'vue';
 import { usePanelResize } from '@/composables/ui/usePanelResize';
-import { useSelectionStore } from '@/stores/editor/selectionStore';
+import { useLogStore } from '@/stores/project/logStore';
 import { useUiStore } from '@/stores/ui/uiStore';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import ThemeToggleButton from '@/components/common/button/ThemeToggleButton.vue';
@@ -169,12 +161,14 @@ const slots = computed(() =>
         (id) => panelSlots.find((slot) => slot.name === id)!,
     ),
 );
-const selection = useSelectionStore();
-const messageCount = computed(
-    () => selection.getSelectedIds(selection.inspectorScope, 'message').size,
-);
+const log = useLogStore();
 const panel = computed(() =>
     props.side === 'left' ? editorLayout.activePanel : editorLayout.rightPanel,
+);
+const leftTitle = computed(() =>
+    panel.value === 'chunkList'
+        ? log.projectName || '未命名工程'
+        : slots.value.find((item) => item.name === panel.value)?.title,
 );
 const open = computed(() =>
     props.side === 'left'
@@ -333,6 +327,7 @@ async function drop(event: DragEvent) {
 .right-panel-header {
     gap: 4px;
     border-bottom: 1px solid var(--border-color);
+    height: 40px;
 }
 
 .panel-titles {
@@ -344,7 +339,8 @@ async function drop(event: DragEvent) {
 .panel-title {
     white-space: nowrap;
     border: 0;
-    padding: 0;
+    padding: 3px 0;
+    border-bottom: 2px solid transparent;
     background: transparent;
     color: var(--text-muted);
     font: inherit;
@@ -354,12 +350,19 @@ async function drop(event: DragEvent) {
 }
 
 .panel-title[aria-pressed='true'] {
+    border-bottom-color: var(--active-accent);
     color: var(--text-primary);
 }
 
-.count {
-    font-size: 12px;
-    font-weight: normal;
+.right-panel-header .header-title {
+    margin-top: 0;
+    min-width: 0;
+}
+
+.header-title h3 {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 button.nav-item {
