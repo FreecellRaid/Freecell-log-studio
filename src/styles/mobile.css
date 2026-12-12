@@ -22,7 +22,8 @@
     overscroll-behavior-y: none;
 }
 
-/* 消息内部的裁剪容器应将纵向滚动交给消息列表。 */
+/* 列表项内部的裁剪容器将滚动交给所在列表。 */
+.mobile-editor .chunk-list-scroll *,
 .mobile-editor .mobile-message-list * {
     overscroll-behavior-y: auto;
 }

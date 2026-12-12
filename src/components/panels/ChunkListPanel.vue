@@ -1,5 +1,8 @@
 <template>
-    <div class="panel" v-command-scope="{ area: 'panel', panel: 'chunkList' }">
+    <div
+        class="panel chunk-list-panel"
+        v-command-scope="{ area: 'panel', panel: 'chunkList' }"
+    >
         <PanelHeading panel="chunkList"></PanelHeading>
 
         <div ref="scrollContainerRef" class="chunk-list-scroll">

@@ -36,7 +36,7 @@ const closeGesture = useSwipeGesture({
         const scrollableList =
             target instanceof Element
                 ? target.closest(
-                      '.resource-list, .coloring-panel .panel-block-list',
+                      '.chunk-list-scroll, .resource-list, .coloring-panel .panel-block-list',
                   )
                 : null;
         if (
@@ -90,6 +90,7 @@ const closeGesture = useSwipeGesture({
     height: min(68dvh, 640px);
     min-height: 0;
 }
+.mobile-drawer-body :deep(.chunk-list-panel),
 .mobile-drawer-body :deep(.coloring-panel) {
     height: 100%;
     min-height: 0;
