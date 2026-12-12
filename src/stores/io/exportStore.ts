@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useLocalStorage } from '@vueuse/core';
 import {
     DEFAULT_IMAGE_TEMPLATE,
@@ -142,6 +142,17 @@ export const PRESETS: ExportFormat[] = [
 ];
 
 export const useExportStore = defineStore('export', () => {
+    const activeExports = ref<string[]>([]);
+
+    async function trackExport(label: string, operation: () => Promise<void>) {
+        activeExports.value.push(label);
+        try {
+            await operation();
+        } finally {
+            activeExports.value.splice(activeExports.value.indexOf(label), 1);
+        }
+    }
+
     const formats = useLocalStorage<ExportFormat[]>(
         'app_export_formats',
         () => PRESETS.map((preset) => ({ ...preset })),
@@ -223,6 +234,8 @@ export const useExportStore = defineStore('export', () => {
     }
 
     return {
+        activeExports,
+        trackExport,
         formats,
         activeFormatId,
         activeFormat,

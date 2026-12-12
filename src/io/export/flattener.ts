@@ -39,6 +39,14 @@ export function flattenLogToRows(
 ): ExportRow[] {
     const rows: ExportRow[] = [];
 
+    // 仅在所有规则都依赖同一身份字段时复用结果，仍由样式引擎处理子串和优先级。
+    const identityKey = (['playerName', 'account'] as const).find((key) =>
+        activeRules.every((rule) =>
+            Object.keys(rule.filter).every((field) => field === key),
+        ),
+    );
+    const styles = new Map<string, ReturnType<typeof computeStyleForMessage>>();
+
     documents.forEach((doc) => {
         rows.push({
             type: 'documentSeparator',
@@ -52,16 +60,20 @@ export function flattenLogToRows(
             });
 
             chunk.messages.forEach((msg: Message) => {
-                let Time = formatDate(msg.time);
-                let Account = msg.account;
                 if (msg.isOoc && viewSettings.hideOoc) return;
                 if (msg.isCommand && viewSettings.hideCommand) return;
-                const computed = computeStyleForMessage(msg, activeRules);
+                const identity = identityKey && msg[identityKey];
+                let computed =
+                    identity === undefined ? undefined : styles.get(identity);
+                if (!computed) {
+                    computed = computeStyleForMessage(msg, activeRules);
+                    if (identity !== undefined) styles.set(identity, computed);
+                }
 
                 const context = {
                     playerName: msg.playerName,
-                    account: Account,
-                    time: Time,
+                    account: msg.account,
+                    time: formatDate(msg.time),
                     nameStyle: mapCssToExportStyle(computed.nameStyle),
                     contentStyle: mapCssToExportStyle(computed.contentStyle),
                 };

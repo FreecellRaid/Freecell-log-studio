@@ -68,6 +68,26 @@ describe('通用图片导出', () => {
         expect(images[0]).not.toHaveProperty('content');
         expect(images[0]?.image).not.toBe(first.images![0]);
     });
+    it('同名角色的消息仍分别匹配附件筛选规则', () => {
+        const { documents, first, plain } = imageProject();
+        plain.playerName = first.playerName;
+        const rows = flattenLogToRows(documents, settings, [
+            {
+                ruleId: 'image',
+                ruleName: '图片',
+                priority: 1,
+                area: 'content',
+                isActive: true,
+                filter: { hasImage: true },
+                style: { italic: true },
+            },
+        ]);
+        expect(
+            rows
+                .filter((row) => row.type === 'message')
+                .map((row) => row.contentStyle?.italic),
+        ).toEqual([true, undefined]);
+    });
     it('隐藏场外和指令消息时同时排除其图片', () => {
         const { documents, first, last } = imageProject();
         first.isOoc = true;

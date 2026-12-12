@@ -11,7 +11,7 @@ import {
 import { DEFAULT_IMAGE_PLACEHOLDER } from '@/types/export';
 import { renderMarkdownToHtml } from '@/editor/markdown';
 import {
-    renderExportDocument,
+    renderExportBlocks,
     type RenderedExportSegment,
 } from '../exportRender';
 
@@ -22,22 +22,19 @@ async function renderSegmentsToText(
     segments: RenderedExportSegment[],
     resolveImage: ImageSourceResolver,
 ): Promise<string> {
-    return (
-        await Promise.all(
-            segments.map(async (segment) => {
-                if (segment.type === 'image') return resolveImage(segment);
-                if (segment.type === 'newline') {
-                    return '\n';
-                }
+    let text = '';
+    for (const segment of segments) {
+        if (segment.type === 'image') text += await resolveImage(segment);
+        else if (segment.type === 'newline') text += '\n';
+        else if (segment.type === 'tab') text += '\t';
+        else text += segment.value;
+    }
+    return text;
+}
 
-                if (segment.type === 'tab') {
-                    return '\t';
-                }
-
-                return segment.value;
-            }),
-        )
-    ).join('');
+// 定期交还事件循环，使浏览器能处理输入和绘制。
+async function yieldToBrowser() {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
 export async function textAdapter(
@@ -45,20 +42,26 @@ export async function textAdapter(
     format: ExportFormat,
     options: ExportAdapterOptions = {},
 ): Promise<string> {
-    const rendered = renderExportDocument(rows, format, options.resources);
-
     const resolveImage = createImageSourceResolver(options.resources);
-    const blocks = await Promise.all(
-        rendered.blocks.map(
-            async (block) =>
-                (await renderSegmentsToText(block.segments, resolveImage)) +
-                (await renderSegmentsToText(
+    const parts: string[] = [];
+    let start = performance.now();
+    for (const block of renderExportBlocks(rows, format, options.resources)) {
+        if (performance.now() - start >= 12) {
+            await yieldToBrowser();
+            start = performance.now();
+        }
+        if (block.type !== 'image')
+            parts.push(block.plainText, block.trailingPlainText);
+        else
+            parts.push(
+                await renderSegmentsToText(block.segments, resolveImage),
+                await renderSegmentsToText(
                     block.trailingSegments,
                     resolveImage,
-                )),
-        ),
-    );
-    return blocks.join('');
+                ),
+            );
+    }
+    return parts.join('');
 }
 
 // ===== HTML ADAPTER =====
@@ -81,25 +84,21 @@ function escapeHtml(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
-function renderSegmentsToHtml(segments: RenderedExportSegment[]): string {
-    return segments
-        .map((segment) => {
-            if (segment.type === 'newline') {
-                return '<br/>';
-            }
+function renderSegmentToHtml(segment: RenderedExportSegment): string {
+    if (segment.type === 'newline') {
+        return '<br/>';
+    }
 
-            if (segment.type === 'tab') {
-                return '<span>&#9;</span>';
-            }
+    if (segment.type === 'tab') {
+        return '<span>&#9;</span>';
+    }
 
-            const escapedValue = escapeHtml(segment.value);
-            const css = styleToCss(segment.style);
+    const escapedValue = escapeHtml(segment.value);
+    const css = styleToCss(segment.style);
 
-            return css
-                ? `<span style="${escapeHtml(css)}">${escapedValue}</span>`
-                : escapedValue;
-        })
-        .join('');
+    return css
+        ? `<span style="${escapeHtml(css)}">${escapedValue}</span>`
+        : escapedValue;
 }
 
 async function renderSegmentsToHtmlWithOptions(
@@ -107,26 +106,23 @@ async function renderSegmentsToHtmlWithOptions(
     options: ExportAdapterOptions,
     resolveImage: ImageSourceResolver,
 ): Promise<string> {
-    return (
-        await Promise.all(
-            segments.map(async (segment) => {
-                if (segment.type === 'image')
-                    return renderImageToHtml(segment, resolveImage);
-                if (segment.type !== 'content' || !options.enableMarkdown) {
-                    return renderSegmentsToHtml([segment]);
-                }
-
-                const css = styleToCss(segment.style);
-                const styleAttribute = css ? ` style="${escapeHtml(css)}"` : '';
-                const html = renderMarkdownToHtml(segment.value).trimEnd();
-                const inlineMatch = html.match(/^<p>([\s\S]*)<\/p>$/);
-                if (inlineMatch) {
-                    return `<span class="markdown-content"${styleAttribute}>${inlineMatch[1]}</span>`;
-                }
-                return `<div class="markdown-content"${styleAttribute}>${html}</div>`;
-            }),
-        )
-    ).join('');
+    let output = '';
+    for (const segment of segments) {
+        if (segment.type === 'image') {
+            output += await renderImageToHtml(segment, resolveImage);
+        } else if (segment.type === 'content' && options.enableMarkdown) {
+            const css = styleToCss(segment.style);
+            const styleAttribute = css ? ` style="${escapeHtml(css)}"` : '';
+            const html = renderMarkdownToHtml(segment.value).trimEnd();
+            const inlineMatch = html.match(/^<p>([\s\S]*)<\/p>$/);
+            output += inlineMatch
+                ? `<span class="markdown-content"${styleAttribute}>${inlineMatch[1]}</span>`
+                : `<div class="markdown-content"${styleAttribute}>${html}</div>`;
+        } else {
+            output += renderSegmentToHtml(segment);
+        }
+    }
+    return output;
 }
 
 async function renderImageToHtml(
@@ -152,36 +148,33 @@ async function renderHtmlBody(
     format: ExportFormat,
     options: ExportAdapterOptions = {},
 ): Promise<string> {
-    const rendered = renderExportDocument(rows, format, options.resources);
-
+    const parts: string[] = [];
     const resolveImage = createImageSourceResolver(options.resources);
-    return (
-        await Promise.all(
-            rendered.blocks.map(async (block) => {
-                const htmlContent =
-                    (await renderSegmentsToHtmlWithOptions(
-                        block.segments,
-                        options,
-                        resolveImage,
-                    )) +
-                    (await renderSegmentsToHtmlWithOptions(
-                        block.trailingSegments,
-                        options,
-                        resolveImage,
-                    ));
+    let start = performance.now();
+    for (const block of renderExportBlocks(rows, format, options.resources)) {
+        if (performance.now() - start >= 12) {
+            await yieldToBrowser();
+            start = performance.now();
+        }
+        const htmlContent =
+            (await renderSegmentsToHtmlWithOptions(
+                block.segments,
+                options,
+                resolveImage,
+            )) +
+            (await renderSegmentsToHtmlWithOptions(
+                block.trailingSegments,
+                options,
+                resolveImage,
+            ));
 
-                if (block.type === 'documentSeparator') {
-                    return `<div class="doc"><h3>${htmlContent}</h3></div>`;
-                }
-
-                if (block.type === 'chunkSeparator') {
-                    return `<div class="chunk"><h4>${htmlContent}</h4></div>`;
-                }
-
-                return `<div class="msg">${htmlContent}</div>`;
-            }),
-        )
-    ).join('\n');
+        if (block.type === 'documentSeparator')
+            parts.push(`<div class="doc"><h3>${htmlContent}</h3></div>`);
+        else if (block.type === 'chunkSeparator')
+            parts.push(`<div class="chunk"><h4>${htmlContent}</h4></div>`);
+        else parts.push(`<div class="msg">${htmlContent}</div>`);
+    }
+    return parts.join('\n');
 }
 
 export async function htmlAdapter(

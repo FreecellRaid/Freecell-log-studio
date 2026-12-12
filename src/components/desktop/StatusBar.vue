@@ -29,6 +29,14 @@
                 {{ styleStore.viewSettings.hideCommand ? '隐藏' : '显示' }}
             </div>
         </div>
+        <div
+            v-if="exportStore.activeExports.length"
+            class="status-item status-task-active"
+            role="status"
+        >
+            <LoaderCircle class="ui-icon export-spinner" aria-hidden="true" />
+            正在导出 {{ exportLabels.join('、') }}
+        </div>
         <ResourceDownloadStatus />
 
         <div v-if="activeChunk || activeExportFormat" class="status-right">
@@ -90,6 +98,7 @@ import {
     Eye,
     FileText,
     FolderOpen,
+    LoaderCircle,
     MessageCircle,
     MessagesSquare,
     Palette,
@@ -108,6 +117,7 @@ const logStore = useLogStore();
 const editorWorkspace = useWorkspaceStore();
 const styleStore = useStyleStore();
 const exportStore = useExportStore();
+const exportLabels = computed(() => [...new Set(exportStore.activeExports)]);
 const activeContext = useSelectionContext();
 
 const activeChunk = computed(function () {
@@ -267,6 +277,25 @@ const currentSelectedIndex = computed<number | null>(function () {
     padding: 0 10px;
     white-space: nowrap;
     flex-shrink: 0;
+}
+
+.status-task-active {
+    background-color: #0969b0;
+    color: #fff;
+}
+
+.export-spinner {
+    animation: export-spin 1s linear infinite;
+}
+@keyframes export-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .export-spinner {
+        animation: none;
+    }
 }
 
 .status-item-truncate {

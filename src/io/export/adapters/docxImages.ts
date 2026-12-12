@@ -85,21 +85,31 @@ export async function prepareDocxImage(
                   : 'png';
         if (mime === 'image/webp') {
             // Word 原生不支持 WebP，按原始像素转成 PNG，不使用缩略图。
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const context = canvas.getContext('2d');
-            if (!context || !decoded) throw new Error('无法转换 WebP 图片。');
-            context.drawImage(decoded.source, 0, 0);
-            blob = await new Promise<Blob>((resolve, reject) =>
-                canvas.toBlob(
-                    (value) =>
-                        value
-                            ? resolve(value)
-                            : reject(new Error('图片转换失败。')),
-                    'image/png',
-                ),
-            );
+            if (typeof document === 'undefined') {
+                const canvas = new OffscreenCanvas(width, height);
+                const context = canvas.getContext('2d');
+                if (!context || !decoded)
+                    throw new Error('无法转换 WebP 图片。');
+                context.drawImage(decoded.source, 0, 0);
+                blob = await canvas.convertToBlob({ type: 'image/png' });
+            } else {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const context = canvas.getContext('2d');
+                if (!context || !decoded)
+                    throw new Error('无法转换 WebP 图片。');
+                context.drawImage(decoded.source, 0, 0);
+                blob = await new Promise<Blob>((resolve, reject) =>
+                    canvas.toBlob(
+                        (value) =>
+                            value
+                                ? resolve(value)
+                                : reject(new Error('图片转换失败。')),
+                        'image/png',
+                    ),
+                );
+            }
             type = 'png';
         }
         return {

@@ -3,7 +3,16 @@
         <div class="export-item" @click="handleCopyText">导出到剪切板</div>
         <div class="export-item" @click="handleExportText">导出为 TEXT</div>
         <div class="export-item" @click="handleExportHtml">导出为 HTML</div>
-        <div class="export-item" @click="handleExportDocx">导出为 DOCX</div>
+        <div
+            v-if="docxController"
+            class="export-item"
+            @click="docxController.abort()"
+        >
+            取消 DOCX 导出
+        </div>
+        <div v-else class="export-item" @click="handleExportDocx">
+            导出为 DOCX
+        </div>
         <div class="export-item" @click="handleExportDoc">导出为 DOC</div>
         <div class="export-item" @click="handleExportProject">导出工程文件</div>
     </div>
@@ -11,6 +20,8 @@
 <script setup lang="ts">
 import { useExport } from '@/composables/application/useExporter';
 import { useProjectManager } from '@/composables/application/useProjectManager';
+import { useExportStore } from '@/stores/io/exportStore';
+const exportStore = useExportStore();
 const projectManager = useProjectManager();
 
 const {
@@ -18,11 +29,12 @@ const {
     exportAsHtml,
     exportAsDoc,
     exportAsDocx,
+    docxController,
     copyExportToClipboard,
 } = useExport();
 async function handleCopyText() {
     try {
-        await copyExportToClipboard();
+        await exportStore.trackExport('剪切板', copyExportToClipboard);
         alert('已复制导出内容到剪切板');
     } catch (error) {
         console.error(error);
@@ -32,7 +44,7 @@ async function handleCopyText() {
 
 async function handleExportText() {
     try {
-        await exportAsText();
+        await exportStore.trackExport('TXT', exportAsText);
     } catch (error) {
         console.error(error);
         alert(error instanceof Error ? error.message : '导出TXT时发生错误');
@@ -40,7 +52,7 @@ async function handleExportText() {
 }
 async function handleExportHtml() {
     try {
-        await exportAsHtml();
+        await exportStore.trackExport('HTML', exportAsHtml);
     } catch (error) {
         console.error(error);
         alert('导出 HTML 时发生错误');
@@ -52,7 +64,7 @@ async function handleExportHtml() {
 // 为什么骰子拿到的不是图片二进制文件！！！
 async function handleExportDoc() {
     try {
-        await exportAsDoc();
+        await exportStore.trackExport('DOC', exportAsDoc);
     } catch (error) {
         console.error(error);
         alert('导出 Doc 时发生错误');
@@ -61,7 +73,7 @@ async function handleExportDoc() {
 
 async function handleExportDocx() {
     try {
-        await exportAsDocx();
+        await exportStore.trackExport('DOCX', exportAsDocx);
     } catch (error) {
         console.error(error);
         alert('导出 Docx 时发生错误');
@@ -70,7 +82,10 @@ async function handleExportDocx() {
 
 async function handleExportProject() {
     try {
-        await projectManager.exportCurrentProject();
+        await exportStore.trackExport(
+            '工程文件',
+            projectManager.exportCurrentProject,
+        );
     } catch (error) {
         console.error(error);
         alert(

@@ -1,3 +1,4 @@
+import { shallowRef, toRaw } from 'vue';
 import { useLogStore } from '@/stores/project/logStore';
 import { useStyleStore } from '@/stores/project/styleStore';
 import { useExportStore } from '@/stores/io/exportStore';
@@ -15,6 +16,8 @@ import type {
     ExportRow,
 } from '@/types/export';
 
+const docxController = shallowRef<AbortController>();
+
 export function useExport() {
     const logStore = useLogStore();
     const styleStore = useStyleStore();
@@ -24,7 +27,11 @@ export function useExport() {
         const { documents } = logStore;
         const { viewSettings, activeRules } = styleStore;
 
-        return flattenLogToRows(documents, viewSettings, activeRules);
+        return flattenLogToRows(
+            toRaw(documents),
+            toRaw(viewSettings),
+            activeRules.map(toRaw),
+        );
     }
 
     async function exportWithAdapter(
@@ -36,16 +43,19 @@ export function useExport() {
         format: ExportFormat,
         fileExtension: string,
         mimeType: string,
+        signal?: AbortSignal,
     ) {
+        signal?.throwIfAborted();
         const rows = buildRows();
         const snapshotFormat = { ...format };
         const enableMarkdown = styleStore.viewSettings.enableMarkdown;
         const rawFileName = logStore.projectName || 'export_log';
-        const resources = await prepareExportResources(rows);
+        const resources = await prepareExportResources(rows, { signal });
         const content = await adapter(rows, snapshotFormat, {
             enableMarkdown,
             resources,
         });
+        signal?.throwIfAborted();
         const finalFileName = `${sanitizeProjectFilename(rawFileName)}${fileExtension}`;
 
         downloadFile(content, finalFileName, mimeType);
@@ -111,14 +121,24 @@ export function useExport() {
     const exportAsDocx = async (
         format: ExportFormat = exportStore.activeFormat,
     ) => {
-        const { docxAdapter } =
-            await import('@/io/export/adapters/docxAdapter');
-        await exportWithAdapter(
-            docxAdapter,
-            format,
-            '.docx',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        );
+        if (docxController.value) return;
+        const controller = new AbortController();
+        docxController.value = controller;
+        try {
+            const { exportDocx } = await import('@/io/export/exportDocx');
+            await exportWithAdapter(
+                (rows, snapshot, options) =>
+                    exportDocx(rows, snapshot, options, controller.signal),
+                format,
+                '.docx',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                controller.signal,
+            );
+        } catch (error) {
+            if (!controller.signal.aborted) throw error;
+        } finally {
+            docxController.value = undefined;
+        }
     };
 
     return {
@@ -126,6 +146,7 @@ export function useExport() {
         exportAsHtml,
         exportAsDoc,
         exportAsDocx,
+        docxController,
         copyExportToClipboard,
     };
 }

@@ -17,7 +17,7 @@ import type {
 } from '@/types/export';
 import { parseMarkdown, type MarkdownToken } from '@/editor/markdown';
 import {
-    renderExportDocument,
+    renderExportBlocks,
     type RenderedExportSegment,
 } from '../exportRender';
 
@@ -253,7 +253,7 @@ export async function docxAdapter(
     format: ExportFormat,
     options: ExportAdapterOptions = {},
 ): Promise<Blob> {
-    const rendered = renderExportDocument(rows, format, options.resources);
+    const blocks = renderExportBlocks(rows, format, options.resources);
     const images = new Map<string, Promise<DocxImageData | undefined>>();
     const resolveImage: ImageRunResolver = async (segment) => {
         if (!images.has(segment.resourceId))
@@ -277,7 +277,7 @@ export async function docxAdapter(
         return new TextRun({ text: imageFallback(segment) });
     };
     const paragraphs: Paragraph[] = [];
-    for (const block of rendered.blocks)
+    for (const block of blocks)
         paragraphs.push(
             ...(await createParagraphsForBlock(
                 [...block.segments, ...block.trailingSegments],

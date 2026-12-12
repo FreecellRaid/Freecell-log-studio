@@ -94,3 +94,27 @@ describe('图片模板兼容', () => {
         expect(store.formatById(format.formatId)?.imageTemplate).toBe('');
     });
 });
+
+it('重叠导出独立清除状态，失败也不会留下提示', async () => {
+    setActivePinia(createPinia());
+    const store = useExportStore();
+    let finish!: () => void;
+    const pending = store.trackExport(
+        'DOCX',
+        () =>
+            new Promise<void>((resolve) => {
+                finish = resolve;
+            }),
+    );
+    expect(store.activeExports).toEqual(['DOCX']);
+    await expect(
+        store.trackExport('TXT', async () => {
+            expect(store.activeExports).toEqual(['DOCX', 'TXT']);
+            throw new Error('导出失败');
+        }),
+    ).rejects.toThrow('导出失败');
+    expect(store.activeExports).toEqual(['DOCX']);
+    finish();
+    await pending;
+    expect(store.activeExports).toEqual([]);
+});

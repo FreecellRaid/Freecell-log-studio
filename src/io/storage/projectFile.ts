@@ -224,9 +224,20 @@ export interface ProjectFileReadResult {
     warnings: ProjectFileIssue[];
 }
 
-function checkedClone(value: unknown): ProjectFileReadResult {
+function checkProjectFile(value: unknown) {
     const result = validateProjectFile(value);
     if (!result.valid) throw new ProjectFileError(result.errors);
+    return result;
+}
+
+export function assertValidProjectFile(
+    value: unknown,
+): asserts value is ProjectFile {
+    checkProjectFile(value);
+}
+
+function checkedClone(value: unknown): ProjectFileReadResult {
+    const result = checkProjectFile(value);
     return {
         project: JSON.parse(JSON.stringify(value)) as ProjectFile,
         warnings: result.warnings,
@@ -321,8 +332,8 @@ export function parseProjectFile(text: string): ProjectFileReadResult {
 }
 
 export function stringifyProjectFile(project: ProjectFile): string {
-    const { project: checked } = checkedClone(project);
-    return JSON.stringify(checked, null, 2);
+    assertValidProjectFile(project);
+    return JSON.stringify(project, null, 2);
 }
 
 // 日期与正则只在显式恢复运行时筛选条件时构造，不把 DTO 直接交给编辑器。

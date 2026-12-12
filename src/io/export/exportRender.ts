@@ -134,14 +134,14 @@ function renderPlaceholderSegments(
 }
 
 function renderTemplateSegments(
-    template: string,
+    tokens: ReturnType<typeof parseTemplate>,
     row: ExportRow,
     format: ExportFormat,
     resources?: ExportResourceContext,
 ): RenderedExportSegment[] {
     const segments: RenderedExportSegment[] = [];
 
-    for (const token of parseTemplate(template)) {
+    for (const token of tokens) {
         if (token.type === 'placeholder') {
             renderPlaceholderSegments(
                 segments,
@@ -192,7 +192,21 @@ export function renderExportDocument(
     format: ExportFormat,
     resources?: ExportResourceContext,
 ): RenderedExportDocument {
-    const blocks: RenderedExportBlock[] = [];
+    return { blocks: [...renderExportBlocks(rows, format, resources)] };
+}
+
+export function* renderExportBlocks(
+    rows: ExportRow[],
+    format: ExportFormat,
+    resources?: ExportResourceContext,
+): Generator<RenderedExportBlock> {
+    const docTokens = parseTemplate(format.docSeparator);
+    const chunkTokens = parseTemplate(format.chunkSeparator);
+    const messageTokens = parseTemplate(format.messageTemplate);
+    const imageTokens = parseTemplate(
+        format.imageTemplate ?? DEFAULT_IMAGE_TEMPLATE,
+    );
+    const separatorTokens = parseTemplate(format.messageSeparator);
 
     for (const row of rows) {
         if (row.type === 'documentSeparator') {
@@ -200,19 +214,15 @@ export function renderExportDocument(
                 continue;
             }
 
-            const segments = renderTemplateSegments(
-                format.docSeparator,
-                row,
-                format,
-            );
+            const segments = renderTemplateSegments(docTokens, row, format);
 
-            blocks.push({
+            yield {
                 type: row.type,
                 segments,
                 trailingSegments: [],
                 plainText: renderSegmentsToPlainText(segments),
                 trailingPlainText: '',
-            });
+            };
             continue;
         }
 
@@ -221,27 +231,21 @@ export function renderExportDocument(
                 continue;
             }
 
-            const segments = renderTemplateSegments(
-                format.chunkSeparator,
-                row,
-                format,
-            );
+            const segments = renderTemplateSegments(chunkTokens, row, format);
 
-            blocks.push({
+            yield {
                 type: row.type,
                 segments,
                 trailingSegments: [],
                 plainText: renderSegmentsToPlainText(segments),
                 trailingPlainText: '',
-            });
+            };
             continue;
         }
 
         if (row.type === 'message' || row.type === 'image') {
             let segments = renderTemplateSegments(
-                row.type === 'image'
-                    ? (format.imageTemplate ?? DEFAULT_IMAGE_TEMPLATE)
-                    : format.messageTemplate,
+                row.type === 'image' ? imageTokens : messageTokens,
                 row,
                 format,
                 resources,
@@ -253,21 +257,19 @@ export function renderExportDocument(
             )
                 segments = [{ type: 'text', value: DEFAULT_IMAGE_PLACEHOLDER }];
             const trailingSegments = renderTemplateSegments(
-                format.messageSeparator,
+                separatorTokens,
                 row,
                 format,
                 resources,
             );
 
-            blocks.push({
+            yield {
                 type: row.type,
                 segments,
                 trailingSegments,
                 plainText: renderSegmentsToPlainText(segments),
                 trailingPlainText: renderSegmentsToPlainText(trailingSegments),
-            });
+            };
         }
     }
-
-    return { blocks };
 }

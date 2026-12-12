@@ -1,5 +1,10 @@
 <template>
-    <div v-if="summary.total" class="resource-download-status" :title="details">
+    <div
+        v-if="summary.total"
+        class="resource-download-status"
+        :class="{ 'status-task-active': summary.pending }"
+        :title="details"
+    >
         <span
             class="download-summary"
             role="status"
@@ -22,7 +27,10 @@
                 aria-hidden="true"
             />
             <CircleCheck v-else class="ui-icon" aria-hidden="true" />
-            <span class="download-label" :class="{ warning: summary.error }">
+            <span
+                class="download-label"
+                :class="{ warning: summary.error && !summary.pending }"
+            >
                 {{ label }}
             </span>
         </span>
@@ -131,6 +139,10 @@ button {
 button:hover,
 button:focus-visible {
     background: var(--bg-hover);
+}
+.status-task-active button:hover,
+.status-task-active button:focus-visible {
+    background: rgb(0 0 0 / 18%);
 }
 .warning {
     color: var(--color-warning);
