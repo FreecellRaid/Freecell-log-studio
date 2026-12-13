@@ -342,6 +342,7 @@ async function choose(row: Result) {
     flex-shrink: 0;
 }
 .compact .quick-open-button {
+    background-color: transparent;
     height: 42px;
     justify-content: center;
     padding: 0;
