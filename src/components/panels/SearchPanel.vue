@@ -191,6 +191,40 @@
                     </div>
                 </div>
             </transition>
+            <div class="search-summary">
+                <span class="count-text">
+                    找到 {{ searchStore.searchResults.length }} 条消息
+                </span>
+                <div class="search-actions">
+                    <button
+                        type="button"
+                        class="panel-action-button"
+                        title="替换选中消息"
+                        aria-label="替换选中消息"
+                        @click="openReplacement"
+                    >
+                        <Replace class="ui-icon" />
+                    </button>
+                    <button
+                        class="panel-action-button"
+                        :disabled="searchStore.searchResults.length === 0"
+                        @click="selectAllMatches"
+                        title="全选"
+                    >
+                        <SquareCheckBig class="ui-icon" />
+                    </button>
+                    <button
+                        class="panel-action-button action-button-warning"
+                        :disabled="
+                            activeContext.selectedMessageIds.value.size === 0
+                        "
+                        @click="deleteSelectedMessages"
+                        title="删除"
+                    >
+                        <Trash2 class="ui-icon" />
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div
@@ -199,41 +233,6 @@
             @mousedown="startFilterResize"
             @dblclick="resetFilterHeight"
         ></div>
-
-        <div class="search-summary">
-            <span class="count-text">
-                找到 {{ searchStore.searchResults.length }} 条消息
-            </span>
-            <div class="search-actions">
-                <button
-                    type="button"
-                    class="panel-action-button"
-                    title="替换选中消息"
-                    aria-label="替换选中消息"
-                    @click="openReplacement"
-                >
-                    <Replace class="ui-icon" />
-                </button>
-                <button
-                    class="panel-action-button"
-                    :disabled="searchStore.searchResults.length === 0"
-                    @click="selectAllMatches"
-                    title="全选"
-                >
-                    <SquareCheckBig class="ui-icon" />
-                </button>
-                <button
-                    class="panel-action-button action-button-warning"
-                    :disabled="
-                        activeContext.selectedMessageIds.value.size === 0
-                    "
-                    @click="deleteSelectedMessages"
-                    title="删除"
-                >
-                    <Trash2 class="ui-icon" />
-                </button>
-            </div>
-        </div>
 
         <div
             ref="resultsRef"
@@ -540,14 +539,17 @@ const truncate = (str: string, len: number) => {
 
 .search-controls {
     flex-shrink: 0;
-    padding: 12px;
+    padding: 12px 12px 8px 12px;
     border-bottom: 1px solid var(--border-color);
     z-index: 2;
+    display: flex;
+    flex-direction: column;
 }
 
 .search-input-wrapper {
     position: relative;
     display: flex;
+    margin-bottom: 8px;
 }
 
 .main-search-input {
@@ -634,7 +636,6 @@ const truncate = (str: string, len: number) => {
 
 .search-summary {
     flex-shrink: 0;
-    padding: 4px 8px;
     display: flex;
     justify-content: space-between;
     align-items: center;

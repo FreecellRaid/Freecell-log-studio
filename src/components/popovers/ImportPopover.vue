@@ -44,11 +44,11 @@ const emit = defineEmits<{
 .import-item {
     display: block;
     width: 100%;
-    padding: 10px 16px;
+    padding: 8px 12px;
+    border-radius: 4px;
     border: none;
     background: transparent;
     color: var(--text-primary);
-    font: inherit;
     font-size: 13px;
     text-align: left;
     white-space: nowrap;

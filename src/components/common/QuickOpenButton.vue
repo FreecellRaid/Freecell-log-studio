@@ -310,7 +310,7 @@ async function choose(row: Result) {
 }
 .quick-open-button,
 .quick-open-input {
-    background-color: var(--bg-secondary);
+    background-color: var(--bg-workspace);
     box-sizing: border-box;
     width: 100%;
     height: 28px;
@@ -365,7 +365,7 @@ async function choose(row: Result) {
     );
     overflow: auto;
     padding: 4px;
-    background: var(--bg-topbar);
+    background: var(--bg-workspace);
     border: 1px solid var(--border-color);
     border-radius: 4px;
     box-shadow: 0 6px 20px var(--box-shadow);

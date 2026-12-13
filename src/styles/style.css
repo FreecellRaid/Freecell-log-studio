@@ -1,6 +1,6 @@
 :root {
     /* 背景色 */
-    --bg-topbar: #ffffff;
+    --bg-topbar: #f9f9f9;
     --bg-sidebar: #f5f5f5;
     --bg-workspace: #ffffff;
     --bg-statusbar: #e1e1e1;
@@ -34,7 +34,7 @@
 .dark-mode {
     /* 让原生控件（日期选择器、滚动条等）在深色主题下以深色渲染 */
     color-scheme: dark;
-    --bg-topbar: #2d2d2d;
+    --bg-topbar: #252526;
     --bg-sidebar: #252526;
     --bg-workspace: #2d2d2d;
     --bg-statusbar: #333333;
@@ -222,10 +222,12 @@ textarea {
 
 /* 通用 Popover 样式 */
 .popover {
-    background-color: var(--bg-sidebar);
+    background-color: var(--bg-topbar);
     z-index: 100;
     cursor: default;
     color: var(--text-primary);
+    border-radius: 4px;
+    padding: 4px;
 }
 
 /* 滚动条，不知道为什么无论怎么写就是去不掉这个圆角 */

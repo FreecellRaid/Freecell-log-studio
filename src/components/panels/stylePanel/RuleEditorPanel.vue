@@ -606,6 +606,9 @@ const clearIds = (rule: StyleRule) => {
 </script>
 
 <style scoped>
+.panel-header {
+    border-top: 1px solid var(--border-color);
+}
 .rule-block {
     overflow: hidden;
 }

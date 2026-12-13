@@ -160,7 +160,6 @@ onUnmounted(stopResize);
 
 .coloring-section :deep(> .panel-header) {
     min-height: 32px;
-    border-top: 1px solid var(--border-color);
     padding: 8px 12px;
     color: var(--text-primary);
     font-size: 13px;

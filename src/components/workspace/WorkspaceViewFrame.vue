@@ -91,7 +91,7 @@ const { isMobile } = useResponsiveMode();
     align-items: center;
     padding: 0 10px 0 20px;
     border-bottom: 1px solid var(--border-color);
-    background-color: var(--bg-topbar);
+    background-color: var(--bg-workspace);
     z-index: 2;
 }
 

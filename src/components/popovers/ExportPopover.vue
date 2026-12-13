@@ -101,7 +101,8 @@ async function handleExportProject() {
 }
 
 .export-item {
-    padding: 10px 16px;
+    padding: 8px 12px;
+    border-radius: 4px;
     font-size: 13px;
     color: var(--text-primary);
     cursor: pointer;

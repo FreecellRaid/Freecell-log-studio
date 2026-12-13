@@ -1,16 +1,13 @@
 <template>
-    <div class="popover">
+    <ListboxRoot class="popover" aria-label="本地工程">
         <div class="stored-projects-toolbar">
-            <span>本地工程</span>
-            <button
-                class="icon-interactive"
-                type="button"
-                :disabled="loading || busy"
-                @click="refreshStoredProjects"
-                title="刷新列表"
-            >
-                <RefreshCcw class="ui-icon" aria-hidden="true" />
-            </button>
+            <ListboxFilter
+                v-model="query"
+                class="form-control"
+                type="search"
+                aria-label="搜索本地工程"
+                placeholder="搜索本地工程"
+            />
         </div>
         <div v-if="loading" class="stored-projects-empty" role="status">
             正在读取本地工程…
@@ -33,47 +30,78 @@
             当前没有已保存的本地工程
         </div>
         <div
-            v-for="project in projects"
-            :key="project.projectId"
-            class="stored-project-item"
-            @click="handleOpenStoredProject(project.projectId)"
+            v-else-if="!loading && !error && !filtered.length"
+            class="stored-projects-empty"
+            role="status"
         >
-            <div class="stored-project-main">
-                <div class="stored-project-name">
-                    {{ project.projectName || '未命名工程' }}
-                </div>
-                <div class="stored-project-meta">
-                    {{ formatStoredProjectTime(project.time) }} ·
-                    {{ project.documentCount }} 文档
-                </div>
-            </div>
-            <div class="stored-project-actions">
-                <button
-                    class="icon-interactive icon-button-warning"
-                    type="button"
-                    :disabled="busy || projectManager.storageState.isSaving"
-                    title="删除工程"
-                    @click.stop="handleDeleteStoredProject(project.projectId)"
-                >
-                    <Trash2 class="ui-icon" aria-hidden="true" />
-                </button>
-            </div>
+            没有匹配的本地工程
         </div>
-    </div>
+        <ListboxContent aria-label="工程列表">
+            <div
+                v-for="project in filtered"
+                :key="project.projectId"
+                class="stored-project-item"
+            >
+                <ListboxItem
+                    class="stored-project-main"
+                    :value="project.projectId"
+                    :disabled="busy || projectManager.storageState.isSaving"
+                    @select="handleOpenStoredProject(project.projectId)"
+                >
+                    <div class="stored-project-name">
+                        {{ project.projectName || '未命名工程' }}
+                    </div>
+                    <div class="stored-project-meta">
+                        {{ formatStoredProjectTime(project.time) }} ·
+                        {{ project.documentCount }} 文档
+                    </div>
+                </ListboxItem>
+                <div class="stored-project-actions">
+                    <button
+                        class="icon-interactive icon-button-warning"
+                        type="button"
+                        :disabled="busy || projectManager.storageState.isSaving"
+                        title="删除工程"
+                        @click.stop="
+                            handleDeleteStoredProject(project.projectId)
+                        "
+                    >
+                        <Trash2 class="ui-icon" aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+        </ListboxContent>
+    </ListboxRoot>
 </template>
 <script setup lang="ts">
-import { RefreshCcw, Trash2 } from '@lucide/vue';
-import { ref } from 'vue';
+import {
+    ListboxRoot,
+    ListboxFilter,
+    ListboxContent,
+    ListboxItem,
+    useFilter,
+} from 'reka-ui';
+import { Trash2 } from '@lucide/vue';
+import { computed, ref } from 'vue';
 import { formatDate } from '@/utils/date';
 import type { StoredProjectSummary } from '@/io/storage/projectStorage';
 import { useProjectManager } from '@/composables/application/useProjectManager';
 
-defineProps<{
+const props = defineProps<{
     projects: StoredProjectSummary[];
     loading: boolean;
     error: string;
     warnings: string[];
 }>();
+
+const query = ref('');
+const { contains } = useFilter({ sensitivity: 'base' });
+const filtered = computed(() => {
+    const term = query.value.trim();
+    return props.projects.filter((project) =>
+        contains(project.projectName || '未命名工程', term),
+    );
+});
 
 const emit = defineEmits<{
     refresh: [];
@@ -92,7 +120,6 @@ async function handleOpenStoredProject(projectId: string) {
     busy.value = true;
     try {
         if (await projectManager.openStoredProject(projectId)) {
-            refreshStoredProjects();
             emit('close');
         }
     } catch (error) {
@@ -136,19 +163,19 @@ function formatStoredProjectTime(time: string) {
     overflow-y: auto;
     padding-top: 10px;
     box-shadow: 0 4px 12px var(--box-shadow);
+    background: var(--bg-topbar);
 }
 
 .stored-projects-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0px 10px;
+    padding: 0px 8px;
     margin-bottom: 4px;
     font-size: 13px;
     color: var(--text-muted);
 }
 
-.stored-projects-toolbar > button,
 .stored-project-actions > button {
     width: 28px;
     height: 28px;
@@ -166,14 +193,19 @@ function formatStoredProjectTime(time: string) {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 6px 12px;
     border-top: none;
 }
 .stored-project-item:hover {
     background-color: var(--hover-bg);
 }
 
+.stored-project-item:has([data-highlighted]) {
+    background: var(--hover-bg);
+}
 .stored-project-main {
+    flex: 1;
+    cursor: pointer;
     min-width: 0;
 }
 
@@ -194,7 +226,6 @@ function formatStoredProjectTime(time: string) {
 .stored-project-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
     flex-shrink: 0;
 }
 </style>

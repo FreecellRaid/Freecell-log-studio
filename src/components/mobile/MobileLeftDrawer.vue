@@ -37,7 +37,7 @@
                     <button
                         class="drawer-row"
                         type="button"
-                        @click="openLatestStoredProject"
+                        @click="openStoredProjects"
                         :disabled="
                             openingProject ||
                             workspaceActions.storageState.isSaving
@@ -198,11 +198,40 @@
             </aside>
         </div>
     </Transition>
+    <DialogRoot v-model:open="projectPickerOpen">
+        <DialogPortal to="#editor">
+            <DialogOverlay class="project-overlay" />
+            <DialogContent class="project-dialog" :aria-describedby="undefined">
+                <DialogTitle class="sr-only">选择本地工程</DialogTitle>
+                <StoredProjectsPopover
+                    :projects="storedProjects"
+                    :loading="false"
+                    :error="listError"
+                    :warnings="workspaceActions.storageState.migrationWarnings"
+                    @refresh="refreshProjects"
+                    @close="finishSelection"
+                />
+                <DialogClose class="text-button dismiss-picker">
+                    取消
+                </DialogClose>
+            </DialogContent>
+        </DialogPortal>
+    </DialogRoot>
 </template>
 
 <script setup lang="ts">
+import StoredProjectsPopover from '@/components/popovers/StoredProjectsPopover.vue';
+import type { StoredProjectSummary } from '@/io/storage/projectStorage';
 import EditableName from '@/components/common/input/EditableText.vue';
-import { RadioGroupRoot } from 'reka-ui';
+import {
+    DialogRoot,
+    DialogPortal,
+    DialogOverlay,
+    DialogContent,
+    DialogTitle,
+    DialogClose,
+    RadioGroupRoot,
+} from 'reka-ui';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
 import { ref } from 'vue';
@@ -239,6 +268,22 @@ const importSettingsStore = useImportSettingsStore();
 const navigation = useEditorNavigation();
 const mobileUiStore = useMobileUiStore();
 const workspaceActions = useWorkspaceActions();
+const projectPickerOpen = ref(false);
+const storedProjects = ref<StoredProjectSummary[]>([]);
+const listError = ref('');
+async function refreshProjects() {
+    try {
+        storedProjects.value = await workspaceActions.getStoredProjects();
+        listError.value = '';
+    } catch (error) {
+        listError.value =
+            error instanceof Error ? error.message : '读取本地工程失败';
+    }
+}
+function finishSelection() {
+    projectPickerOpen.value = false;
+    mobileUiStore.reset();
+}
 const openingProject = ref(false);
 const closeGesture = useSwipeGesture({
     direction: 'left',
@@ -250,11 +295,17 @@ function openHelp() {
     navigation.showHelp();
 }
 
-async function openLatestStoredProject() {
+async function openStoredProjects() {
     if (openingProject.value) return;
     openingProject.value = true;
     try {
         const projects = await workspaceActions.getStoredProjects();
+        if (projects.length > 1) {
+            listError.value = '';
+            storedProjects.value = projects;
+            projectPickerOpen.value = true;
+            return;
+        }
         const warnings = workspaceActions.storageState.migrationWarnings;
         if (warnings.length) alert(warnings.join('\n'));
         const latestProject = projects[0];
@@ -279,6 +330,37 @@ function clearAll() {
 </script>
 
 <style scoped>
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.project-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 201;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-primary);
+    background: var(--bg-topbar);
+}
+.dismiss-picker {
+    display: block;
+    margin: 8px 10px 10px auto;
+    padding: 4px 12px;
+}
+.project-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--box-shadow);
+}
+
 .mobile-left-backdrop {
     align-items: stretch;
     justify-content: flex-start;

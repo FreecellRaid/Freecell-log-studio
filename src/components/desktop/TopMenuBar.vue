@@ -75,30 +75,37 @@
             </button>
 
             <div class="snapshot-container">
-                <button
-                    class="icon-interactive"
-                    type="button"
-                    title="恢复本地快照"
-                    @click.stop="toggleStoredProjects"
+                <PopoverRoot
+                    :open="showStoredProjectsPopover"
+                    @update:open="setStoredProjectsOpen"
                 >
-                    <FolderOpen class="ui-icon" aria-hidden="true" />
-                </button>
-
-                <div
-                    v-if="showStoredProjectsPopover"
-                    class="topbar-popover stored-projects-popover"
-                >
-                    <StoredProjectsPopover
-                        :projects="storedProjects"
-                        :loading="storedProjectsLoading"
-                        :error="storedProjectsError"
-                        :warnings="
-                            projectManager.storageState.migrationWarnings
-                        "
-                        @refresh="refreshStoredProjects"
-                        @close="closeAllPopovers"
-                    />
-                </div>
+                    <PopoverTrigger as-child>
+                        <button
+                            class="icon-interactive"
+                            type="button"
+                            title="恢复本地快照"
+                        >
+                            <FolderOpen class="ui-icon" aria-hidden="true" />
+                        </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                        align="end"
+                        :side-offset="4"
+                        :collision-padding="8"
+                        aria-label="本地工程"
+                    >
+                        <StoredProjectsPopover
+                            :projects="storedProjects"
+                            :loading="storedProjectsLoading"
+                            :error="storedProjectsError"
+                            :warnings="
+                                projectManager.storageState.migrationWarnings
+                            "
+                            @refresh="refreshStoredProjects"
+                            @close="closeAllPopovers"
+                        />
+                    </PopoverContent>
+                </PopoverRoot>
             </div>
 
             <div class="import-container">
@@ -153,6 +160,7 @@
 </template>
 
 <script setup lang="ts">
+import { PopoverRoot, PopoverTrigger, PopoverContent } from 'reka-ui';
 import QuickOpenButton from '@/components/common/QuickOpenButton.vue';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
@@ -225,8 +233,7 @@ function toggleExportPanel() {
     showExportPopover.value = targetState;
 }
 
-function toggleStoredProjects() {
-    const targetState = !showStoredProjectsPopover.value;
+function setStoredProjectsOpen(targetState: boolean) {
     closeAllPopovers();
     if (targetState) {
         void refreshStoredProjects();
@@ -364,7 +371,7 @@ function handleClearAll() {
 }
 
 .stored-projects-popover {
-    top: 35px;
+    top: 30px;
     right: -80px;
 }
 
