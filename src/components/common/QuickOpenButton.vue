@@ -20,7 +20,7 @@
                     ref="trigger"
                     @click="ui.quickOpen = true"
                 >
-                    <Search class="ui-icon" />
+                    <ScanSearch class="ui-icon" />
                     <template v-if="!compact">
                         <span>搜索场景、模板或面板</span>
                         <kbd>{{ shortcut }}</kbd>
@@ -71,7 +71,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 import { useResponsiveMode } from '@/composables/ui/useResponsiveMode';
-import { Search } from '@lucide/vue';
+import { ScanSearch } from '@lucide/vue';
 import {
     ComboboxRoot,
     ComboboxAnchor,

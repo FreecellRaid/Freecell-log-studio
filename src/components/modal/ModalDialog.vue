@@ -3,7 +3,9 @@
         <header class="modal-header">
             <div class="header-title">
                 <slot name="icon" />
-                <h2 :id="titleId">{{ title }}</h2>
+                <slot name="title">
+                    <h2 :id="titleId">{{ title }}</h2>
+                </slot>
             </div>
             <button
                 class="close-button icon-interactive"
@@ -60,7 +62,7 @@ defineEmits<{ close: [] }>();
 .modal-header .header-title {
     margin-top: 0;
 }
-.modal-header h2 {
+.modal-header :deep(h2) {
     margin: 0;
     font-size: 14px;
     font-weight: 600;
@@ -86,7 +88,7 @@ defineEmits<{ close: [] }>();
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 20px;
+    padding: 8px;
     font-size: 13px;
     line-height: 1.6;
 }

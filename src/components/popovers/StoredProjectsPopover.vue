@@ -170,16 +170,20 @@ function formatStoredProjectTime(time: string) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0px 8px;
+    padding: 0px 4px;
     margin-bottom: 4px;
     font-size: 13px;
     color: var(--text-muted);
 }
 
-.stored-project-actions > button {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
+.stored-project-actions {
+    display: flex;
+    align-items: center;
+}
+
+.ui-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .stored-projects-empty {
@@ -194,7 +198,7 @@ function formatStoredProjectTime(time: string) {
     justify-content: space-between;
     gap: 8px;
     padding: 6px 12px;
-    border-top: none;
+    border-radius: 4px;
 }
 .stored-project-item:hover {
     background-color: var(--hover-bg);
@@ -221,11 +225,5 @@ function formatStoredProjectTime(time: string) {
     margin-top: 4px;
     font-size: 11px;
     color: var(--text-muted);
-}
-
-.stored-project-actions {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
 }
 </style>

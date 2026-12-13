@@ -20,47 +20,47 @@
 
         <div class="mobile-project-summary">
             <h4><EditableName /></h4>
-            <p>({{ logStore.totalMessages }} 条消息)</p>
+            <p>({{ logStore.totalMessages }} 条)</p>
         </div>
         <div class="mobile-topbar-actions">
             <QuickOpenButton compact />
-            <div
-                class="mobile-import-container"
-                v-click-outside="closeImportPopover"
-            >
-                <button
-                    class="mobile-topbar-button"
-                    type="button"
-                    title="导入文档/工程"
-                    aria-haspopup="menu"
-                    :aria-expanded="showImportPopover"
-                    @click.stop="toggleImportPanel"
+            <div class="mobile-import-container">
+                <TopbarPopover
+                    v-model:open="showImportPopover"
+                    label="导入文档/工程"
                 >
-                    <Upload class="ui-icon" />
-                </button>
-                <div v-if="showImportPopover" class="mobile-import-popover">
+                    <template #trigger>
+                        <button
+                            class="mobile-topbar-button"
+                            type="button"
+                            title="导入文档/工程"
+                        >
+                            <Upload class="ui-icon" />
+                        </button>
+                    </template>
                     <ImportPopover
                         @file="handleSelectFileImport"
                         @clipboard="handleClipboardImport"
                         @link="handleLinkImport"
                     />
-                </div>
+                </TopbarPopover>
             </div>
-            <div
-                class="mobile-export-container"
-                v-click-outside="closeExportPopover"
-            >
-                <button
-                    class="mobile-topbar-button"
-                    type="button"
-                    title="导出记录"
-                    @click.stop="toggleExportPanel"
+            <div class="mobile-export-container">
+                <TopbarPopover
+                    v-model:open="showExportPopover"
+                    label="导出记录"
                 >
-                    <Download class="ui-icon" />
-                </button>
-                <div v-if="showExportPopover" class="mobile-export-popover">
+                    <template #trigger>
+                        <button
+                            class="mobile-topbar-button"
+                            type="button"
+                            title="导出记录"
+                        >
+                            <Download class="ui-icon" />
+                        </button>
+                    </template>
                     <ExportPopover />
-                </div>
+                </TopbarPopover>
             </div>
         </div>
     </header>
@@ -72,7 +72,7 @@ import EditableName from '@/components/common/input/EditableText.vue';
 import { defineAsyncComponent, ref } from 'vue';
 import { Download, PanelLeftOpen, Upload } from '@lucide/vue';
 import ImportPopover from '@/components/popovers/ImportPopover.vue';
-import { vClickOutside } from '@/directives/clickOutside';
+import TopbarPopover from '@/components/popovers/TopbarPopover.vue';
 import { useFileImportInput } from '@/composables/application/useImporter';
 import { useRemoteImportStore } from '@/stores/io/remoteImportStore';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -94,20 +94,6 @@ const { setFileInput, triggerImport, handleFileChange, importFromClipboard } =
 
 function closeImportPopover() {
     showImportPopover.value = false;
-}
-
-function closeExportPopover() {
-    showExportPopover.value = false;
-}
-
-function toggleImportPanel() {
-    closeExportPopover();
-    showImportPopover.value = !showImportPopover.value;
-}
-
-function toggleExportPanel() {
-    closeImportPopover();
-    showExportPopover.value = !showExportPopover.value;
 }
 
 function handleSelectFileImport() {
@@ -140,9 +126,8 @@ function handleLinkImport() {
 
 .mobile-topbar-actions {
     display: grid;
-    grid-template-columns: repeat(3, 42px);
+    grid-template-columns: repeat(3, 40px);
     align-items: center;
-    gap: 4px;
 }
 .searching .mobile-topbar-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -186,14 +171,5 @@ function handleLinkImport() {
 .mobile-import-container {
     position: relative;
     flex-shrink: 0;
-}
-
-.mobile-export-popover,
-.mobile-import-popover {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: -10px;
-    z-index: 120;
-    background: var(--bg-topbar);
 }
 </style>

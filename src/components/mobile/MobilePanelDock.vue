@@ -53,7 +53,7 @@ function togglePanel(panelName: LeftPanel) {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     border-top: 1px solid var(--border-color);
-    background: var(--bg-topbar);
+    background: var(--bg-sidebar);
 }
 
 .mobile-panel-dock button {

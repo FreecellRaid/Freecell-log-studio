@@ -9,10 +9,7 @@
             @touchcancel="closeGesture.onTouchCancel"
         >
             <aside class="mobile-left-drawer">
-                <header class="mobile-drawer-header">
-                    <h2><EditableName /></h2>
-                    <p>{{ logStore.totalMessages }} 条消息</p>
-                </header>
+                <header class="mobile-drawer"></header>
 
                 <div class="mobile-left-actions">
                     <button class="drawer-row" type="button" @click="openHelp">
@@ -46,7 +43,7 @@
                         <span class="drawer-row-icon">
                             <FolderOpen class="ui-icon" />
                         </span>
-                        <span>恢复本地快照</span>
+                        <span>恢复本地工程</span>
                     </button>
                     <ThemeToggleButton show-label />
                     <button
@@ -201,35 +198,45 @@
     <DialogRoot v-model:open="projectPickerOpen">
         <DialogPortal to="#editor">
             <DialogOverlay class="project-overlay" />
-            <DialogContent class="project-dialog" :aria-describedby="undefined">
-                <DialogTitle class="sr-only">选择本地工程</DialogTitle>
-                <StoredProjectsPopover
-                    :projects="storedProjects"
-                    :loading="false"
-                    :error="listError"
-                    :warnings="workspaceActions.storageState.migrationWarnings"
-                    @refresh="refreshProjects"
-                    @close="finishSelection"
-                />
-                <DialogClose class="text-button dismiss-picker">
-                    取消
-                </DialogClose>
+            <DialogContent
+                as-child
+                class="project-dialog"
+                :aria-describedby="undefined"
+            >
+                <ModalDialog
+                    title="选择本地工程"
+                    title-id="stored-project-title"
+                    @close="projectPickerOpen = false"
+                >
+                    <template #title>
+                        <DialogTitle as="h2">选择本地工程</DialogTitle>
+                    </template>
+                    <StoredProjectsPopover
+                        :projects="storedProjects"
+                        :loading="false"
+                        :error="listError"
+                        :warnings="
+                            workspaceActions.storageState.migrationWarnings
+                        "
+                        @refresh="refreshProjects"
+                        @close="finishSelection"
+                    />
+                </ModalDialog>
             </DialogContent>
         </DialogPortal>
     </DialogRoot>
 </template>
 
 <script setup lang="ts">
+import ModalDialog from '@/components/modal/ModalDialog.vue';
 import StoredProjectsPopover from '@/components/popovers/StoredProjectsPopover.vue';
 import type { StoredProjectSummary } from '@/io/storage/projectStorage';
-import EditableName from '@/components/common/input/EditableText.vue';
 import {
     DialogRoot,
     DialogPortal,
     DialogOverlay,
     DialogContent,
     DialogTitle,
-    DialogClose,
     RadioGroupRoot,
 } from 'reka-ui';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
@@ -253,7 +260,6 @@ import {
     Terminal,
     Trash2,
 } from '@lucide/vue';
-import { useLogStore } from '@/stores/project/logStore';
 import { useStyleStore } from '@/stores/project/styleStore';
 import { useMobileUiStore } from '@/stores/ui/mobileUiStore';
 import { useUiStore } from '@/stores/ui/uiStore';
@@ -261,7 +267,6 @@ import { useImportSettingsStore } from '@/stores/io/importSettingsStore';
 import { useWorkspaceActions } from '@/composables/application/useWorkspaceActions';
 import { useSwipeGesture } from '@/composables/interaction/useSwipeGesture';
 
-const logStore = useLogStore();
 const styleStore = useStyleStore();
 const uiStore = useUiStore();
 const importSettingsStore = useImportSettingsStore();
@@ -330,29 +335,19 @@ function clearAll() {
 </script>
 
 <style scoped>
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
 .project-dialog {
     position: fixed;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 201;
-    padding: 0;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    color: var(--text-primary);
-    background: var(--bg-topbar);
 }
-.dismiss-picker {
-    display: block;
-    margin: 8px 10px 10px auto;
-    padding: 4px 12px;
+.project-dialog :deep(.popover) {
+    width: 100%;
+    max-height: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
 }
 .project-overlay {
     position: fixed;
@@ -375,14 +370,9 @@ function clearAll() {
     padding-top: env(safe-area-inset-top);
 }
 
-.mobile-drawer-header {
+.mobile-drawer {
     margin-bottom: 10px;
 }
-
-.mobile-drawer-header p {
-    margin: 3px 0 0;
-}
-
 .mobile-left-actions,
 .mobile-settings-list {
     padding: 0px 12px;
@@ -390,5 +380,9 @@ function clearAll() {
 
 .drawer-row :deep(.toggle-button) {
     margin-left: auto;
+}
+
+.drawer-row {
+    border-radius: 4px;
 }
 </style>

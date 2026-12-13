@@ -50,7 +50,7 @@
         <div class="quick-open">
             <QuickOpenButton />
         </div>
-        <div class="global-actions" v-click-outside="closeAllPopovers">
+        <div class="global-actions">
             <button
                 class="icon-interactive icon-button-warning"
                 type="button"
@@ -75,11 +75,12 @@
             </button>
 
             <div class="snapshot-container">
-                <PopoverRoot
+                <TopbarPopover
+                    label="本地工程"
                     :open="showStoredProjectsPopover"
                     @update:open="setStoredProjectsOpen"
                 >
-                    <PopoverTrigger as-child>
+                    <template #trigger>
                         <button
                             class="icon-interactive"
                             type="button"
@@ -87,48 +88,40 @@
                         >
                             <FolderOpen class="ui-icon" aria-hidden="true" />
                         </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                        align="end"
-                        :side-offset="4"
-                        :collision-padding="8"
-                        aria-label="本地工程"
-                    >
-                        <StoredProjectsPopover
-                            :projects="storedProjects"
-                            :loading="storedProjectsLoading"
-                            :error="storedProjectsError"
-                            :warnings="
-                                projectManager.storageState.migrationWarnings
-                            "
-                            @refresh="refreshStoredProjects"
-                            @close="closeAllPopovers"
-                        />
-                    </PopoverContent>
-                </PopoverRoot>
+                    </template>
+                    <StoredProjectsPopover
+                        :projects="storedProjects"
+                        :loading="storedProjectsLoading"
+                        :error="storedProjectsError"
+                        :warnings="
+                            projectManager.storageState.migrationWarnings
+                        "
+                        @refresh="refreshStoredProjects"
+                        @close="closeAllPopovers"
+                    />
+                </TopbarPopover>
             </div>
 
             <div class="import-container">
-                <button
-                    class="icon-interactive"
-                    type="button"
-                    title="导入文档/工程"
-                    aria-haspopup="menu"
-                    :aria-expanded="showImportPopover"
-                    @click.stop="toggleImportPanel"
+                <TopbarPopover
+                    v-model:open="showImportPopover"
+                    label="导入文档/工程"
                 >
-                    <Upload class="ui-icon" aria-hidden="true" />
-                </button>
-                <div
-                    v-if="showImportPopover"
-                    class="topbar-popover import-popover"
-                >
+                    <template #trigger>
+                        <button
+                            class="icon-interactive"
+                            type="button"
+                            title="导入文档/工程"
+                        >
+                            <Upload class="ui-icon" aria-hidden="true" />
+                        </button>
+                    </template>
                     <ImportPopover
                         @file="handleSelectFileImport"
                         @clipboard="handleClipboardImport"
                         @link="handleLinkImport"
                     />
-                </div>
+                </TopbarPopover>
             </div>
             <input
                 :ref="setFileInput"
@@ -140,27 +133,28 @@
             />
 
             <div class="export-container">
-                <button
-                    class="icon-interactive"
-                    type="button"
-                    title="导出记录"
-                    @click.stop="toggleExportPanel"
+                <TopbarPopover
+                    v-model:open="showExportPopover"
+                    label="导出记录"
                 >
-                    <Download class="ui-icon" aria-hidden="true" />
-                </button>
-                <div
-                    v-if="showExportPopover"
-                    class="topbar-popover export-popover"
-                >
+                    <template #trigger>
+                        <button
+                            class="icon-interactive"
+                            :disabled="logStore.documents.length === 0"
+                            type="button"
+                            title="导出记录"
+                        >
+                            <Download class="ui-icon" aria-hidden="true" />
+                        </button>
+                    </template>
                     <ExportPopover />
-                </div>
+                </TopbarPopover>
             </div>
         </div>
     </header>
 </template>
 
 <script setup lang="ts">
-import { PopoverRoot, PopoverTrigger, PopoverContent } from 'reka-ui';
 import QuickOpenButton from '@/components/common/QuickOpenButton.vue';
 import { useEditorNavigation } from '@/composables/application/useEditorNavigation';
 
@@ -177,7 +171,7 @@ import { useLogStore } from '@/stores/project/logStore';
 import { useFileImportInput } from '@/composables/application/useImporter';
 import { useProjectManager } from '@/composables/application/useProjectManager';
 import { useWorkspaceActions } from '@/composables/application/useWorkspaceActions';
-import { vClickOutside } from '@/directives/clickOutside';
+import TopbarPopover from '@/components/popovers/TopbarPopover.vue';
 import type { StoredProjectSummary } from '@/io/storage/projectStorage';
 import StoredProjectsPopover from '@/components/popovers/StoredProjectsPopover.vue';
 import ExportPopover from '@/components/popovers/ExportPopover.vue';
@@ -205,12 +199,6 @@ function closeAllPopovers() {
     showImportPopover.value = false;
 }
 
-function toggleImportPanel() {
-    const targetState = !showImportPopover.value;
-    closeAllPopovers();
-    showImportPopover.value = targetState;
-}
-
 function handleLinkImport() {
     closeAllPopovers();
     useRemoteImportStore().open();
@@ -226,15 +214,7 @@ async function handleClipboardImport() {
     await importFromClipboard();
 }
 
-function toggleExportPanel() {
-    if (logStore.documents.length === 0) return;
-    const targetState = !showExportPopover.value;
-    closeAllPopovers();
-    showExportPopover.value = targetState;
-}
-
 function setStoredProjectsOpen(targetState: boolean) {
-    closeAllPopovers();
     if (targetState) {
         void refreshStoredProjects();
     }
@@ -290,6 +270,7 @@ function handleClearAll() {
 
 .global-actions > button,
 .snapshot-container > button,
+.export-container > button,
 .import-container > button {
     width: 28px;
     height: 28px;
@@ -363,25 +344,5 @@ function handleClearAll() {
     display: flex;
     align-items: center;
     position: relative;
-}
-
-.topbar-popover {
-    position: absolute;
-    z-index: 100;
-}
-
-.stored-projects-popover {
-    top: 30px;
-    right: -80px;
-}
-
-.export-popover {
-    top: 30px;
-    right: -10px;
-}
-
-.import-popover {
-    top: 35px;
-    right: -10px;
 }
 </style>

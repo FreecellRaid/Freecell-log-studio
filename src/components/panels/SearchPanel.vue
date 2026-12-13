@@ -639,7 +639,6 @@ const truncate = (str: string, len: number) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--bg-secondary);
 }
 
 .search-actions {
