@@ -568,6 +568,10 @@ function withScrollAnchor(action: () => void) {
     font-weight: normal;
 }
 
+.document-group {
+    border-top: 1px solid var(--border-color);
+}
+
 .chunk-items-container {
     position: relative;
 }

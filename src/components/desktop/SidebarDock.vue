@@ -324,10 +324,11 @@ async function drop(event: DragEvent) {
     align-items: center;
     gap: 4px;
 }
+
+/* 这里写 39 是因为还有 1px 是内容指定的border*/
 .right-panel-header {
     gap: 4px;
-    border-bottom: 1px solid var(--border-color);
-    height: 40px;
+    height: 39px;
 }
 
 .panel-titles {

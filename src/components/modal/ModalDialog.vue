@@ -94,7 +94,7 @@ defineEmits<{ close: [] }>();
 }
 .modal-footer {
     display: flex;
-    padding: 0px 20px 14px 20px;
+    padding: 12px 8px;
     font-size: 12px;
     color: var(--text-muted);
     flex-shrink: 0;

@@ -141,7 +141,7 @@ function resourceState(id: string) {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 12px;
+    padding: 4px 12px;
     font-size: 12px;
     border-bottom: 1px solid var(--border-color);
 }

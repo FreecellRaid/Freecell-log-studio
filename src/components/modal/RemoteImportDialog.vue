@@ -5,7 +5,7 @@
         @close="store.close()"
     >
         <template #icon><Link class="ui-icon" /></template>
-        <form @submit.prevent="store.importLink()">
+        <form @submit.prevent="store.importLink()" class="dialog-content">
             <label for="remote-import-link">机器人日志链接或日志下载地址</label>
             <input
                 id="remote-import-link"
@@ -144,5 +144,9 @@ p {
     font-size: 13px;
     line-height: normal;
     padding: 6px 12px;
+}
+
+.dialog-content {
+    padding: 8px;
 }
 </style>

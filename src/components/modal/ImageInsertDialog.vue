@@ -82,9 +82,6 @@
                     required
                     @change="updateUrlPreview"
                 />
-                <p v-if="!editing" class="field-hint">
-                    支持 PNG、JPEG、GIF、WebP，每张不超过 20 MB。
-                </p>
             </div>
             <p v-if="store.loading" role="status">
                 {{ imageResourceText.status.uploading }}
@@ -322,6 +319,7 @@ p {
 }
 .image-editor-dialog.modal-dialog {
     max-height: min(92dvh, 760px);
+    padding: 0px 8px;
 }
 
 input::placeholder {

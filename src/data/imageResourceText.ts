@@ -1,4 +1,4 @@
-// 图片状态、操作和通用提示共用词表；具体错误原因由资源操作保留。
+// 图片状态、操作和通用提示共用词表；具体错误原因由资源操作保留
 export const imageResourceText = {
     status: {
         reading: '读取中',
@@ -23,10 +23,10 @@ export const imageResourceText = {
         upload: '上传本地副本',
         batchDownload: '批量下载',
         batchDownloadTitle: '批量下载本地副本',
-        stopProject: '停止下载当前项目的图片本地副本',
-        retryProject: '重试下载当前项目的图片本地副本',
-        resumeProject: '继续下载当前项目的图片本地副本',
-        uploadTitle: '上传本地副本，并保留原始链接',
+        stopProject: '停止下载图片本地副本',
+        retryProject: '重试下载图片本地副本',
+        resumeProject: '继续下载图片本地副本',
+        uploadTitle: '上传本地副本',
     },
     description: {
         reading: '正在读取图片资源信息…',
@@ -34,7 +34,7 @@ export const imageResourceText = {
         ready: '可离线预览，并随工程文件一起备份。',
         queued: '图片已加入下载队列，可继续编辑其他内容。',
         loading: '正在下载本地副本，原始链接会继续保留。',
-        cancelled: '原始链接仍然保留，可继续下载或上传本地副本。',
+        cancelled: '原始链接已保存，可从链接下载或上传本地副本。',
         manualUpload: '可打开原图自行保存，再上传本地副本。',
         draft: '保存后可管理图片的本地副本。',
         empty: '选择本地文件或输入图片链接，上方将显示预览。',

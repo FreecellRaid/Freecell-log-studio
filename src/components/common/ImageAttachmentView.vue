@@ -21,7 +21,6 @@
         </div>
         <div v-if="!compact" class="resource-details">
             <div class="resource-heading">
-                <strong class="resource-title">资源状态</strong>
                 <span
                     class="resource-status"
                     :class="{ warning: warning }"

@@ -172,6 +172,9 @@ function getMessageIdsForIdentity(id: string) {
 </script>
 
 <style scoped>
+.panel-header {
+    border-top: 1px solid var(--border-color);
+}
 .list-header,
 .identity-item {
     display: grid;
