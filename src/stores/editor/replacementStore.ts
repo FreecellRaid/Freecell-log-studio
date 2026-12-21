@@ -2,7 +2,12 @@ import { useDialogStore } from '@/stores/ui/dialogStore';
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import type { LogDocument } from '@/types/log';
-import { planReplacement, type ReplacementOptions } from '@/editor/replacement';
+import { useSearchStore } from './searchStore';
+import {
+    compileReplacement,
+    planReplacement,
+    type ReplacementOptions,
+} from '@/editor/replacement';
 import { useLogStore } from '@/stores/project/logStore';
 import { useLogCommands } from '@/stores/project/logCommands';
 
@@ -20,6 +25,7 @@ export const useReplacementStore = defineStore('replacement', () => {
     const options = reactive<ReplacementOptions>({
         field: 'content',
         mode: 'text',
+        regex: false,
         find: '',
         replacement: '',
     });
@@ -46,25 +52,40 @@ export const useReplacementStore = defineStore('replacement', () => {
                   return message ? [message] : [];
               }),
     );
+    const regexError = computed(() => compileReplacement(options).error);
     const changes = computed(() => planReplacement(messages.value, options));
     const occurrences = computed(() =>
         changes.value.reduce((sum, change) => sum + change.occurrences, 0),
     );
 
-    function open(
-        ids: string[],
-        from: 'search' | 'scene',
-        defaults: { content: string; note: string },
-    ) {
+    function searchDefault(field: ReplacementOptions['field']) {
+        if (source.value !== 'search') return { find: '', regex: false };
+        const search = useSearchStore();
+        const regex =
+            field === 'content' ? search.contentRegex : search.noteRegex;
+        const value =
+            field === 'content' ? search.quickSearch : search.filter.note;
+        return { find: regex ? value : value.trim(), regex };
+    }
+
+    function setField(field: ReplacementOptions['field']) {
+        options.field = field;
+        Object.assign(options, searchDefault(field));
+    }
+
+    function open(ids: string[], from: 'search' | 'scene') {
         selectionIds.value = [...new Set(ids)];
         projectIds.value = log.allMessages.map((message) => message.messageId);
         source.value = from;
         scope.value = ids.length ? 'selection' : 'project';
         originalProject.value = log.projectId;
         originalDocuments.value = log.documents;
-        options.field = !defaults.content && defaults.note ? 'note' : 'content';
+        setField(
+            !searchDefault('content').find && searchDefault('note').find
+                ? 'note'
+                : 'content',
+        );
         options.mode = 'text';
-        options.find = defaults[options.field];
         options.replacement = '';
         feedback.value = '';
         editorDialogs.open('replace');
@@ -92,7 +113,8 @@ export const useReplacementStore = defineStore('replacement', () => {
 
     return {
         targetIds,
-        source,
+        setField,
+        regexError,
         scope,
         options,
         stale,

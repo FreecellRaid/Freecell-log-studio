@@ -159,6 +159,83 @@ describe('explicit command context', () => {
         ]);
     });
 
+    it('carries regex searches into replacement and previews every capture before one undo', () => {
+        const { log, left, right, navigation } = setupScenes();
+        left.messages[0].content = '甲12 乙34';
+        right.messages[0].content = '甲56';
+        navigation.openPanel('search');
+        const search = useSearchStore();
+        search.contentRegex = true;
+        search.quickSearch = '(?<name>[甲乙])(\\d+)';
+        useCommandDispatcher().dispatch('replace');
+        const store = useReplacementStore();
+        expect(store.options.regex).toBe(true);
+        expect(store.options.find).toBe(search.quickSearch);
+        store.options.replacement = '$2-$<name>';
+        expect(store.occurrences).toBe(3);
+        const change = store.changes[0]!;
+        const preview = buildReplacementPreview(change.before, store.options);
+        expect(preview.before.map((s) => s.text).join('')).toBe(change.before);
+        expect(preview.after.map((s) => s.text).join('')).toBe(change.after);
+        expect(
+            preview.after.filter((s) => s.changed).map((s) => s.text),
+        ).toEqual(['12-甲', '34-乙']);
+        store.apply();
+        expect(log.allMessages.map((m) => m.content)).toEqual([
+            '12-甲 34-乙',
+            '56-甲',
+        ]);
+        useHistoryStore().undo();
+        expect(log.allMessages.map((m) => m.content)).toEqual([
+            '甲12 乙34',
+            '甲56',
+        ]);
+    });
+
+    it('blocks invalid patterns and preserves literal dollar signs when regex is off', () => {
+        const { left } = setupScenes();
+        left.messages[0].content = '[甲]';
+        const store = useReplacementStore();
+        store.open([], 'scene');
+        Object.assign(store.options, {
+            regex: true,
+            find: '[',
+            replacement: '$1',
+        });
+        expect(store.regexError).toBeTruthy();
+        expect(store.changes).toHaveLength(0);
+        store.apply();
+        expect(left.messages[0].content).toBe('[甲]');
+        store.options.regex = false;
+        expect(store.regexError).toBe('');
+        expect(store.changes[0]?.after).toBe('$1甲]');
+    });
+
+    it('handles zero-width matches, deletions and replacement tokens in notes', () => {
+        const { left, navigation } = setupScenes();
+        left.messages[0].note = ' 甲甲 ';
+        navigation.openPanel('search');
+        const search = useSearchStore();
+        search.noteRegex = true;
+        search.filter.note = ' 甲+ ';
+        useCommandDispatcher().dispatch('replace');
+        const store = useReplacementStore();
+        expect(store.options.field).toBe('note');
+        expect(store.options.find).toBe(' 甲+ ');
+        expect(store.changes[0]?.after).toBe('');
+        store.options.find = '(?=甲)';
+        store.options.replacement = '-';
+        expect(store.occurrences).toBe(2);
+        expect(store.changes[0]?.after).toBe(' -甲-甲 ');
+        store.options.find = '(甲)(乙)?';
+        store.options.replacement = '$$:$&:$12:$2:$3';
+        expect(store.changes[0]?.after).toBe(
+            ' 甲甲 '.replace(/(甲)(乙)?/g, store.options.replacement),
+        );
+        store.setField('content');
+        expect(store.options.regex).toBe(false);
+    });
+
     it('previews quote repairs per note and undoes the entire batch', () => {
         const { log, left, right } = setupScenes();
         left.messages[0].note = '🙂“甲';

@@ -101,16 +101,6 @@ export function useCommandDispatcher() {
             useReplacementStore().open(
                 selectedIds,
                 commandArea === 'search' ? 'search' : 'scene',
-                {
-                    content:
-                        commandArea === 'search' && !searchStore.contentRegex
-                            ? searchStore.quickSearch.trim()
-                            : '',
-                    note:
-                        commandArea === 'search' && !searchStore.noteRegex
-                            ? searchStore.filter.note.trim()
-                            : '',
-                },
             );
             return;
         }

@@ -26,10 +26,10 @@
                     <label>
                         替换位置
                         <PopoverSelect
-                            v-model="store.options.field"
+                            :model-value="store.options.field"
                             :disabled="store.stale || !store.messages.length"
                             aria-label="替换位置"
-                            @update:model-value="updateFind"
+                            @update:model-value="store.setField"
                             :options="
                                 [
                                     { value: 'content', label: '内容' },
@@ -55,15 +55,38 @@
                     </label>
                 </div>
 
-                <label v-if="store.options.mode !== 'quotes'">
-                    查找文本
-                    <textarea
-                        v-model="store.options.find"
-                        data-autofocus
-                        rows="2"
-                        placeholder="请输入要替换的文本，区分大小写"
-                    />
-                </label>
+                <div v-if="store.options.mode === 'text'" class="find-field">
+                    <label for="replace-find">查找文本</label>
+                    <div class="find-input">
+                        <textarea
+                            id="replace-find"
+                            v-model="store.options.find"
+                            data-autofocus
+                            rows="1"
+                            :spellcheck="false"
+                            :aria-invalid="!!store.regexError"
+                            :aria-describedby="
+                                store.regexError ? 'replace-error' : undefined
+                            "
+                            :placeholder="
+                                store.options.regex
+                                    ? '输入正则表达式，无需两侧的 /'
+                                    : '请输入要替换的文本，区分大小写'
+                            "
+                        />
+                        <RegexToggle
+                            v-model="store.options.regex"
+                            :disabled="store.stale"
+                        />
+                    </div>
+                    <span
+                        v-if="store.regexError"
+                        id="replace-error"
+                        role="alert"
+                    >
+                        {{ store.regexError }}
+                    </span>
+                </div>
                 <label v-if="store.options.mode !== 'quotes'">
                     {{
                         store.options.mode === 'whole' ? '统一设置为' : '替换为'
@@ -73,10 +96,16 @@
                         :data-autofocus="
                             store.options.mode === 'whole' ? '' : undefined
                         "
-                        rows="3"
+                        rows="1"
                         placeholder="请输入替换后的文本，留空表示删除"
                     />
                 </label>
+                <span
+                    class="regex-hint"
+                    v-if="store.options.mode === 'text' && store.options.regex"
+                >
+                    用 $1、$2 引用捕获组，$&amp; 引用整个匹配，$$ 输入一个 $。
+                </span>
             </fieldset>
             <div v-if="store.stale" role="alert">
                 工作区已变化，请关闭弹窗后重新选择消息
@@ -89,7 +118,11 @@
                 }}
             </div>
             <div v-if="store.feedback" role="status">{{ store.feedback }}</div>
-            <template v-if="store.messages.length && !store.stale">
+            <template
+                v-if="
+                    store.messages.length && !store.stale && !store.regexError
+                "
+            >
                 <div aria-live="polite" class="result-summary">
                     将修改 {{ store.changes.length }} 条消息，共
                     {{ store.occurrences }} 处
@@ -132,14 +165,20 @@
                                     <mark
                                         v-if="segment.changed"
                                         class="replacement-highlight"
-                                        :class="{ 'is-deleted': !segment.text }"
+                                        :class="{
+                                            'is-deleted':
+                                                !segment.text &&
+                                                side.key === 'after',
+                                        }"
                                         :aria-label="
-                                            !segment.text
+                                            !segment.text &&
+                                            side.key === 'after'
                                                 ? '已删除匹配文本'
                                                 : undefined
                                         "
                                         :title="
-                                            !segment.text
+                                            !segment.text &&
+                                            side.key === 'after'
                                                 ? '已删除匹配文本'
                                                 : undefined
                                         "
@@ -197,13 +236,13 @@ import { buildReplacementPreview } from '@/editor/replacement';
 import ModalDialog from './ModalDialog.vue';
 import { useReplacementStore } from '@/stores/editor/replacementStore';
 import { useLogStore } from '@/stores/project/logStore';
-import { useSearchStore } from '@/stores/editor/searchStore';
+import RegexToggle from '@/components/common/button/RegexToggle.vue';
 import { ChevronRight, Replace } from '@lucide/vue';
 
 const store = useReplacementStore();
 const log = useLogStore();
 const editorDialogs = useDialogStore();
-const search = useSearchStore();
+
 const previewSides = [
     { key: 'before', label: '修改前' },
     { key: 'after', label: '修改后' },
@@ -222,18 +261,6 @@ const previewChanges = computed(() =>
 onUnmounted(store.reset);
 function close() {
     editorDialogs.close('replace');
-}
-function updateFind() {
-    store.options.find =
-        store.source !== 'search'
-            ? ''
-            : store.options.field === 'content'
-              ? search.contentRegex
-                  ? ''
-                  : search.quickSearch.trim()
-              : search.noteRegex
-                ? ''
-                : search.filter.note.trim();
 }
 </script>
 
@@ -284,7 +311,32 @@ textarea {
     font: inherit;
 }
 textarea {
-    resize: vertical;
+    field-sizing: content;
+    min-height: calc(1lh + 18px);
+    max-height: min(22dvh, 200px);
+    overflow-y: auto;
+    resize: none;
+}
+.find-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+}
+.find-input {
+    position: relative;
+    display: flex;
+}
+.find-input textarea {
+    padding-right: 32px;
+}
+#replace-error {
+    color: var(--color-warning);
+    font-size: 12px;
+}
+.regex-hint {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: -8px;
 }
 .preview-label {
     color: var(--text-muted);

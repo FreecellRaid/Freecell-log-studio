@@ -51,18 +51,7 @@
                             : undefined
                     "
                 />
-                <button
-                    class="icon-button regex-toggle"
-                    :class="{ 'is-active': searchStore.contentRegex }"
-                    :aria-pressed="searchStore.contentRegex"
-                    aria-label="启用正则"
-                    title="启用正则"
-                    @click="
-                        searchStore.contentRegex = !searchStore.contentRegex
-                    "
-                >
-                    <RegexIcon class="ui-icon" />
-                </button>
+                <RegexToggle v-model="searchStore.contentRegex" />
             </div>
 
             <transition name="slide">
@@ -89,21 +78,7 @@
                                     "
                                 />
 
-                                <button
-                                    class="icon-button regex-toggle"
-                                    :class="{
-                                        'is-active': searchStore.noteRegex,
-                                    }"
-                                    :aria-pressed="searchStore.noteRegex"
-                                    aria-label="启用正则"
-                                    title="启用正则"
-                                    @click="
-                                        searchStore.noteRegex =
-                                            !searchStore.noteRegex
-                                    "
-                                >
-                                    <RegexIcon class="ui-icon" />
-                                </button>
+                                <RegexToggle v-model="searchStore.noteRegex" />
                             </div>
                             <p
                                 v-if="searchStore.noteError"
@@ -314,6 +289,7 @@
 </template>
 
 <script setup lang="ts">
+import RegexToggle from '@/components/common/button/RegexToggle.vue';
 import PanelHeading from '@/components/panels/PanelHeading.vue';
 import { vCommandScope } from '@/directives/commandScope';
 import {
@@ -321,7 +297,6 @@ import {
     FunnelIcon,
     FunnelXIcon,
     RefreshCcw,
-    RegexIcon,
     Replace,
     SquareCheckBig,
     Trash2,
@@ -556,33 +531,6 @@ const truncate = (str: string, len: number) => {
     flex: 1;
     min-width: 0;
     padding-right: 32px;
-}
-
-.regex-toggle {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    border-radius: 4px;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-}
-
-.regex-toggle .ui-icon {
-    width: 14px;
-    height: 14px;
-}
-
-.regex-toggle:hover {
-    background: var(--hover-bg);
-    color: var(--text-primary);
-}
-
-.regex-toggle.is-active {
-    border-color: var(--active-accent);
-    background: var(--selection-bg);
-    color: var(--text-primary);
 }
 
 .form-control[aria-invalid='true'] {
