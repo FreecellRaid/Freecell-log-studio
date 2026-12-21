@@ -1,10 +1,6 @@
 <template>
     <template v-for="(segment, index) in segments" :key="index">
-        <ExportPreviewImage
-            v-if="segment.type === 'image'"
-            :image="segment"
-            @resize="emit('resize')"
-        />
+        <ExportPreviewImage v-if="segment.type === 'image'" :image="segment" />
         <MarkdownContent
             v-else-if="segment.type === 'content'"
             :content="segment.value"
@@ -27,7 +23,6 @@ import ExportPreviewImage from './ExportPreviewImage.vue';
 import type { RenderedExportSegment } from '@/io/export/exportRender';
 import type { ExportStyle } from '@/types/export';
 defineProps<{ segments: RenderedExportSegment[]; enableMarkdown: boolean }>();
-const emit = defineEmits<{ resize: [] }>();
 function segmentStyle(style?: ExportStyle): Record<string, string> {
     if (!style) return {};
     return {

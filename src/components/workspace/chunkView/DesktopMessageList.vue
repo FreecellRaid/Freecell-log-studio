@@ -35,15 +35,6 @@
                     :item="msg"
                     :key="msg.messageId"
                     :active="active"
-                    :size-dependencies="[
-                        msg.content,
-                        msg.images,
-                        uiStore.compactMessages,
-                        msg.messageId === editingMessageId,
-                        msg.messageId === editingMessageId
-                            ? placement.height.value
-                            : null,
-                    ]"
                     :emit-resize="index === 0"
                     @resize="index === 0 && alignFirstMessage()"
                     :data-index="index"

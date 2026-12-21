@@ -8,11 +8,7 @@
         :height="image.resource?.height"
         decoding="async"
         draggable="false"
-        @error="
-            failed = true;
-            emit('resize');
-        "
-        @load="emit('resize')"
+        @error="failed = true"
     />
     <span v-else class="export-image-placeholder">{{ placeholder }}</span>
 </template>
@@ -24,7 +20,6 @@ import { imageUrlCache } from '@/io/storage/imageUrlCache';
 const props = defineProps<{
     image: Extract<RenderedExportSegment, { type: 'image' }>;
 }>();
-const emit = defineEmits<{ resize: [] }>();
 const source = ref('');
 const failed = ref(false);
 const placeholder = DEFAULT_IMAGE_PLACEHOLDER;

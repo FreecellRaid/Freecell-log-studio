@@ -251,7 +251,6 @@
                     <DynamicScrollerItem
                         :item="msg"
                         :active="active"
-                        :size-dependencies="[msg.content, msg.playerName]"
                         :data-index="index"
                     >
                         <div

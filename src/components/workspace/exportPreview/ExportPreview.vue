@@ -37,17 +37,6 @@
                         <DynamicScrollerItem
                             :item="row"
                             :active="active"
-                            :size-dependencies="[
-                                row.plainText,
-                                row.trailingPlainText,
-                                row.segments,
-                                imageRevisions[row.rowId] || 0,
-                                activeFormat.imageTemplate,
-                                activeFormat.messageTemplate,
-                                activeFormat.messageSeparator,
-                                activeFormat.docSeparator,
-                                activeFormat.chunkSeparator,
-                            ]"
                             :data-index="index"
                         >
                             <div
@@ -61,12 +50,10 @@
                                 <ExportPreviewSegments
                                     :segments="row.segments"
                                     :enable-markdown="enableMarkdown"
-                                    @resize="notifyImageResize(row.rowId)"
                                 />
                                 <ExportPreviewSegments
                                     :segments="row.trailingSegments"
                                     :enable-markdown="enableMarkdown"
-                                    @resize="notifyImageResize(row.rowId)"
                                 />
                             </div>
                         </DynamicScrollerItem>
@@ -80,7 +67,7 @@
 
 <script setup lang="ts">
 import WorkspaceViewFrame from '@/components/workspace/WorkspaceViewFrame.vue';
-import { computed, reactive, watch, toValue, type MaybeRefOrGetter } from 'vue';
+import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { Eye } from '@lucide/vue';
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
@@ -103,18 +90,6 @@ const props = defineProps<{
 
 const { activeFormat, rowsWithId, enableMarkdown, reading, readError } =
     useExportPreview(() => props.originalId);
-
-const imageRevisions = reactive<Record<string, number>>({});
-function notifyImageResize(rowId: string) {
-    imageRevisions[rowId] = (imageRevisions[rowId] || 0) + 1;
-}
-watch(
-    () => props.originalId,
-    () => {
-        for (const key of Object.keys(imageRevisions))
-            delete imageRevisions[key];
-    },
-);
 
 function useExportPreview(formatId: MaybeRefOrGetter<string>) {
     const exportStore = useExportStore();
