@@ -16,6 +16,17 @@ export function parseRemoteLogLink(input: string): RemoteLogRequest | null {
     const value = input.trim();
     if (!value.startsWith('#')) {
         const url = new URL(value);
+        if (
+            url.origin === 'https://logpainter.kokona.tech' &&
+            url.pathname === '/'
+        ) {
+            validateRemoteUrl(value);
+            const keys = url.searchParams.getAll('s3');
+            if (keys.length !== 1 || !keys[0])
+                throw new Error('溯洄链接需要一个 s3 参数');
+            // 着色器直接拼接 Base64 标识，保留未转义的加号。
+            return { source: 'suhui', id: keys[0].replace(/ /g, '+') };
+        }
         // 海豹旧染色器链接只用于提取标识，下载始终使用固定 HTTPS API。
         if (
             ['http:', 'https:'].includes(url.protocol) &&

@@ -1,5 +1,6 @@
+import { useMatchDebounce } from '@/composables/interaction/useMatchDebounce';
 import { useDialogStore } from '@/stores/ui/dialogStore';
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, reactive, ref, shallowRef, toRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import type { LogDocument } from '@/types/log';
 import { useSearchStore } from './searchStore';
@@ -29,6 +30,14 @@ export const useReplacementStore = defineStore('replacement', () => {
         find: '',
         replacement: '',
     });
+    const { input, pending, flush } = useMatchDebounce();
+    const findInput = input(toRef(options, 'find'));
+    const replacementInput = input(toRef(options, 'replacement'));
+    watch(
+        [scope, () => options.field, () => options.mode, () => options.regex],
+        flush,
+        { flush: 'sync' },
+    );
     const originalProject = ref('');
     const originalDocuments = shallowRef<LogDocument[] | null>(null);
     const feedback = ref('');
@@ -52,8 +61,12 @@ export const useReplacementStore = defineStore('replacement', () => {
                   return message ? [message] : [];
               }),
     );
-    const regexError = computed(() => compileReplacement(options).error);
-    const changes = computed(() => planReplacement(messages.value, options));
+    const regexError = computed(() =>
+        pending.value ? '' : compileReplacement(options).error,
+    );
+    const changes = computed(() =>
+        pending.value ? [] : planReplacement(messages.value, options),
+    );
     const occurrences = computed(() =>
         changes.value.reduce((sum, change) => sum + change.occurrences, 0),
     );
@@ -74,6 +87,7 @@ export const useReplacementStore = defineStore('replacement', () => {
     }
 
     function open(ids: string[], from: 'search' | 'scene') {
+        flush();
         selectionIds.value = [...new Set(ids)];
         projectIds.value = log.allMessages.map((message) => message.messageId);
         source.value = from;
@@ -92,12 +106,14 @@ export const useReplacementStore = defineStore('replacement', () => {
     }
 
     function reset() {
+        flush();
         selectionIds.value = [];
         projectIds.value = [];
         originalDocuments.value = null;
     }
 
     function clearInputs() {
+        flush();
         options.find = '';
         options.replacement = '';
         feedback.value = '';
@@ -113,6 +129,9 @@ export const useReplacementStore = defineStore('replacement', () => {
 
     return {
         targetIds,
+        pending,
+        findInput,
+        replacementInput,
         setField,
         regexError,
         scope,

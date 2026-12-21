@@ -15,7 +15,7 @@ https://freecellraid.github.io/Freecell-log-studio/#source=url&url=<URL编码后
 
 | 参数       | 说明                                                                                      |
 | ---------- | ----------------------------------------------------------------------------------------- |
-| `source`   | 来源适配器 ID，目前支持 `oliva`、`sealdice`、`url`                                        |
+| `source`   | 来源适配器 ID，目前支持 `oliva`、`sealdice`、`suhui`、`url`                               |
 | `id`       | 由来源服务解释的日志标识。青果使用完整的 `log_<UUID>_<日志名>`，临时日志包含 `_temp` 后缀 |
 | `password` | 海豹日志的读取密码。位于编辑器链接的 hash 中，不写入工程文件                              |
 | `url`      | `url` 来源使用的直接下载地址，不是网页预览地址                                            |
@@ -49,7 +49,7 @@ editor_link = "https://freecellraid.github.io/Freecell-log-studio/#" + params
 
 服务错误、超时、过期和格式错误会显示在导入窗口中，用户可重试或取消。
 
-## 青果机器人
+## 青果骰子
 
 兼容已有的 `#2-log_…` 链接格式。Logger 仍上传到原来的青果服务器，只需把返回链接前缀改为：
 
@@ -69,7 +69,11 @@ OlivaDiceLogger.data.dataLogPainterUrl = (
 
 青果来源默认指定 `standard-adapter`，因此单条文字消息也可以导入。
 
-## 海豹机器人
+## 溯洄骰子
+
+可粘贴溯洄着色器的 `https://logpainter.kokona.tech/?s3=<标识>` 链接，或使用 `#source=suhui&id=<URL编码后的标识>`。编辑器从固定的 dicelogger 存储桶读取标准文本日志。该服务目前未对本项目的 GitHub Pages 域名开放跨域读取。遇到限制时，点击「下载原文」，再点击「选择已下载文件」。本地选择的文件不会绑定远程标识。
+
+## 海豹骰子
 
 「从链接导入」可以直接粘贴原有的：
 

@@ -236,6 +236,84 @@ describe('explicit command context', () => {
         expect(store.options.regex).toBe(false);
     });
 
+    describe('debounced matching', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('waits for the last edit and blocks stale replacements', () => {
+            const { log } = setupScenes();
+            const store = useReplacementStore();
+            store.open([], 'scene');
+            store.options.regex = true;
+            store.findInput = '(.*)';
+            vi.advanceTimersByTime(300);
+            expect(store.changes).toHaveLength(2);
+            store.findInput = '(甲)';
+            vi.advanceTimersByTime(250);
+            store.replacementInput = '新$1';
+            vi.advanceTimersByTime(299);
+            expect(store.pending).toBe(true);
+            expect(store.changes).toEqual([]);
+            store.apply();
+            expect(log.allMessages.map((m) => m.content)).toEqual(['甲', '乙']);
+            vi.advanceTimersByTime(1);
+            expect(store.pending).toBe(false);
+            expect(store.changes.map((c) => c.after)).toEqual(['新甲']);
+            store.apply();
+            expect(log.allMessages.map((m) => m.content)).toEqual([
+                '新甲',
+                '乙',
+            ]);
+        });
+        it('flushes scope and mode switches and cancels timers on clear or close', () => {
+            const { left } = setupScenes();
+            const store = useReplacementStore();
+            store.open([left.messages[0].messageId], 'scene');
+            store.findInput = '乙';
+            store.scope = 'project';
+            expect(store.changes).toHaveLength(1);
+            store.findInput = '.';
+            store.options.regex = true;
+            expect(store.changes).toHaveLength(2);
+            store.replacementInput = '新';
+            store.options.mode = 'whole';
+            expect(store.changes).toHaveLength(2);
+            store.replacementInput = '修改';
+            store.clearInputs();
+            expect(store.pending).toBe(false);
+            store.replacementInput = '另一个';
+            store.reset();
+            expect(store.pending).toBe(false);
+        });
+        it('debounces search content and notes together and blocks replacement until ready', () => {
+            const { left, navigation } = setupScenes();
+            left.messages[0].note = '匹配';
+            navigation.openPanel('search');
+            const search = useSearchStore();
+            search.contentInput = '甲';
+            vi.advanceTimersByTime(250);
+            search.noteInput = '匹配';
+            vi.advanceTimersByTime(299);
+            expect(search.searchResults).toHaveLength(0);
+            useCommandDispatcher().dispatch('replace');
+            expect(useDialogStore().top).toBeNull();
+            vi.advanceTimersByTime(1);
+            expect(search.searchResults).toHaveLength(1);
+            search.contentInput = '.';
+            search.contentRegex = true;
+            expect(search.searchResults).toHaveLength(1);
+            search.noteInput = '别的';
+            search.clearAllFilters();
+            vi.advanceTimersByTime(300);
+            expect(search.pending).toBe(false);
+            expect(search.hasActiveFilter).toBe(false);
+        });
+    });
+
     it('previews quote repairs per note and undoes the entire batch', () => {
         const { log, left, right } = setupScenes();
         left.messages[0].note = '🙂“甲';

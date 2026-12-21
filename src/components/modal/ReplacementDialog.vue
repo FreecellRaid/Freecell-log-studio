@@ -60,7 +60,7 @@
                     <div class="find-input">
                         <textarea
                             id="replace-find"
-                            v-model="store.options.find"
+                            v-model="store.findInput"
                             data-autofocus
                             rows="1"
                             :spellcheck="false"
@@ -92,7 +92,7 @@
                         store.options.mode === 'whole' ? '统一设置为' : '替换为'
                     }}
                     <textarea
-                        v-model="store.options.replacement"
+                        v-model="store.replacementInput"
                         :data-autofocus="
                             store.options.mode === 'whole' ? '' : undefined
                         "
@@ -118,8 +118,15 @@
                 }}
             </div>
             <div v-if="store.feedback" role="status">{{ store.feedback }}</div>
+            <div
+                v-if="store.pending && !store.stale && store.messages.length"
+                class="result-summary"
+                role="status"
+            >
+                正在更新预览…
+            </div>
             <template
-                v-if="
+                v-else-if="
                     store.messages.length && !store.stale && !store.regexError
                 "
             >

@@ -40,7 +40,7 @@
             <div class="search-input-wrapper">
                 <input
                     ref="searchInputRef"
-                    v-model="searchStore.quickSearch"
+                    v-model="searchStore.contentInput"
                     type="text"
                     placeholder="搜索消息内容..."
                     class="form-control main-search-input"
@@ -65,7 +65,7 @@
                             <div class="search-input-wrapper">
                                 <input
                                     class="form-control main-search-input"
-                                    v-model="searchStore.filter.note"
+                                    v-model="searchStore.noteInput"
                                     type="text"
                                     placeholder="搜索消息备注..."
                                     :aria-invalid="
@@ -167,13 +167,17 @@
                 </div>
             </transition>
             <div class="search-summary">
-                <span class="count-text">
+                <span v-if="searchStore.pending" class="count-text">
+                    搜索中…
+                </span>
+                <span v-else class="count-text">
                     找到 {{ searchStore.searchResults.length }} 条消息
                 </span>
                 <div class="search-actions">
                     <button
                         type="button"
                         class="panel-action-button"
+                        :disabled="searchStore.pending"
                         title="替换选中消息"
                         aria-label="替换选中消息"
                         @click="openReplacement"
@@ -191,6 +195,7 @@
                     <button
                         class="panel-action-button action-button-warning"
                         :disabled="
+                            searchStore.pending ||
                             activeContext.selectedMessageIds.value.size === 0
                         "
                         @click="deleteSelectedMessages"
@@ -217,7 +222,11 @@
             @focus="navigation.activatePanel('search')"
         >
             <div
-                v-if="searchStore.searchResults.length === 0"
+                v-if="
+                    searchStore.pending ||
+                    searchStore.searchResults.length === 0
+                "
+                v-show="!searchStore.pending"
                 class="panel-empty-hint"
             >
                 {{

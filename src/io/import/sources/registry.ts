@@ -1,3 +1,4 @@
+import { suhuiSource } from './suhuiSource';
 import { sealdiceSource } from './sealdiceSource';
 import { olivaSource } from './olivaSource';
 import { directUrlSource } from './directUrlSource';
@@ -7,6 +8,7 @@ import type { LogSourceAdapter } from './types';
 export const LOG_SOURCES: readonly LogSourceAdapter[] = [
     olivaSource,
     sealdiceSource,
+    suhuiSource,
     directUrlSource,
 ];
 

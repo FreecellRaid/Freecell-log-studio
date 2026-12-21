@@ -84,6 +84,7 @@ export function useCommandDispatcher() {
         }
 
         if (command === 'replace') {
+            if (commandArea === 'search' && searchStore.pending) return;
             const selected = activeContext.selectedMessageIds.value;
             const candidates =
                 commandArea === 'search'
@@ -370,6 +371,7 @@ export function useCommandDispatcher() {
     }
 
     function handleSearchCommands(cmd: CommandType, payload?: any) {
+        if (searchStore.pending && cmd !== 'cancel') return;
         const searchFilter = useSelectionContext({ kind: 'search' });
         if (cmd === 'select') {
             if (payload?.msgId && payload?.messages) {

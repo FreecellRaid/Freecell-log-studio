@@ -3,6 +3,8 @@ import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { resolveRemoteInput } from '@/io/import/remoteLink';
 import type { DownloadProgress } from '@/io/import/sources/types';
+import { SuhuiDownloadError } from '@/io/import/sources/suhuiSource';
+import { readFileAsText } from '@/io/import/textDecoder';
 import { readRemoteLog } from '@/io/import/remoteReader';
 import { useFileImport } from '@/composables/application/useImporter';
 import { useLogStore } from '@/stores/project/logStore';
@@ -20,6 +22,14 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
     const parsing = ref(false);
     const error = ref('');
     const message = ref('');
+    const fallbackUrl = ref('');
+    watch(
+        input,
+        () => {
+            fallbackUrl.value = '';
+        },
+        { flush: 'sync' },
+    );
     const originalEntry = ref<ImportTextEntry>();
     const canDownloadOriginal = computed(
         () => !loading.value && Boolean(originalEntry.value),
@@ -52,6 +62,7 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
         error.value = '';
         message.value = '';
         originalEntry.value = undefined;
+        fallbackUrl.value = '';
     }
 
     function close() {
@@ -78,24 +89,30 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    async function importLink(value = input.value) {
+    async function importLink(value = input.value, file?: File) {
         cancel();
         const current = revision;
         const activeController = new AbortController();
         controller = activeController;
         input.value = value;
+        const previousUrl = fallbackUrl.value;
         open();
         loading.value = true;
         error.value = '';
         message.value = '';
         try {
-            const request = resolveRemoteInput(value);
-            const entry = await readRemoteLog(request, {
-                signal: activeController.signal,
-                onProgress(update) {
-                    if (revision === current) progress.value = update;
-                },
-            });
+            const entry: ImportTextEntry = file
+                ? {
+                      name: '溯洄日志',
+                      text: (await readFileAsText(file)).text,
+                      format: 'standard-adapter',
+                  }
+                : await readRemoteLog(resolveRemoteInput(value), {
+                      signal: activeController.signal,
+                      onProgress(update) {
+                          if (revision === current) progress.value = update;
+                      },
+                  });
             if (current !== revision) return;
             parsing.value = true;
             originalEntry.value = entry;
@@ -137,6 +154,9 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
             if (useImportSettingsStore().autoCloseRemoteImport) close();
         } catch (cause) {
             if (current !== revision) return;
+            if (cause instanceof SuhuiDownloadError)
+                fallbackUrl.value = cause.downloadUrl;
+            else if (file) fallbackUrl.value = previousUrl;
             error.value =
                 cause instanceof Error
                     ? cause.message
@@ -156,6 +176,7 @@ export const useRemoteImportStore = defineStore('remoteImport', () => {
         progress,
         error,
         message,
+        fallbackUrl,
         canDownloadOriginal,
         downloadOriginal,
         open,

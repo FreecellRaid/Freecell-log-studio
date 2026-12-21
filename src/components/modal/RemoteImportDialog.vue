@@ -29,6 +29,29 @@
                 <p v-if="store.message" role="status">{{ store.message }}</p>
             </div>
             <div class="remote-import-actions">
+                <template v-if="store.fallbackUrl">
+                    <a
+                        class="text-button"
+                        :href="store.fallbackUrl"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        下载原文
+                    </a>
+                    <input
+                        ref="localFile"
+                        type="file"
+                        hidden
+                        @change="selectFile"
+                    />
+                    <button
+                        class="text-button"
+                        type="button"
+                        @click="localFile?.click()"
+                    >
+                        选择已下载文件
+                    </button>
+                </template>
                 <button
                     v-if="store.canDownloadOriginal"
                     class="text-button"
@@ -50,11 +73,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, LoaderCircle } from '@lucide/vue';
 import ModalDialog from '@/components/modal/ModalDialog.vue';
 import { useRemoteImportStore } from '@/stores/io/remoteImportStore';
 const store = useRemoteImportStore();
+
+const localFile = ref<HTMLInputElement>();
+function selectFile() {
+    const file = localFile.value?.files?.[0];
+    if (file) void store.importLink(store.input, file);
+}
 
 function formatSize(bytes: number) {
     if (bytes < 1024) return `${bytes} B`;
@@ -128,7 +157,7 @@ p {
 }
 
 .status {
-    height: 16px;
+    min-height: 16px;
 }
 
 .remote-import-error {
@@ -137,6 +166,7 @@ p {
 
 .remote-import-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
 }

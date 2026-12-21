@@ -1,4 +1,5 @@
-import { computed, reactive, ref } from 'vue';
+import { useMatchDebounce } from '@/composables/interaction/useMatchDebounce';
+import { computed, reactive, ref, toRef, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { useLogStore } from '@/stores/project/logStore';
 import { matchesMessageFilter } from '@/editor/filter';
@@ -71,14 +72,23 @@ export const useSearchStore = defineStore('searchPanel', () => {
         timeEnd: '',
     });
 
+    const { input, pending, flush } = useMatchDebounce();
+    const contentInput = input(quickSearch);
+    const noteInput = input(toRef(filter, 'note'));
+    watch([contentRegex, noteRegex], flush, { flush: 'sync' });
+
     const contentSearch = computed(() =>
         compileSearch(quickSearch.value, contentRegex.value),
     );
     const noteSearch = computed(() =>
         compileSearch(filter.note, noteRegex.value),
     );
-    const contentError = computed(() => contentSearch.value.error);
-    const noteError = computed(() => noteSearch.value.error);
+    const contentError = computed(() =>
+        pending.value ? '' : contentSearch.value.error,
+    );
+    const noteError = computed(() =>
+        pending.value ? '' : noteSearch.value.error,
+    );
     const hasSearchError = computed(() =>
         Boolean(contentError.value || noteError.value),
     );
@@ -124,13 +134,15 @@ export const useSearchStore = defineStore('searchPanel', () => {
     );
 
     const searchResults = computed(() => {
-        if (!hasActiveFilter.value || hasSearchError.value) return [];
+        if (pending.value || !hasActiveFilter.value || hasSearchError.value)
+            return [];
         return logStore.allMessages.filter((msg) =>
             matchesMessageFilter(msg, normalizedFilter.value),
         );
     });
 
     function clearAllFilters() {
+        flush();
         quickSearch.value = '';
         contentRegex.value = false;
         noteRegex.value = false;
@@ -147,6 +159,9 @@ export const useSearchStore = defineStore('searchPanel', () => {
 
     return {
         quickSearch,
+        contentInput,
+        noteInput,
+        pending,
         focusRequested,
         contentRegex,
         noteRegex,
