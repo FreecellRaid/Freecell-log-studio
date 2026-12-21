@@ -1,334 +1,239 @@
 <template>
     <ModalDialog
-        class="image-editor-dialog"
-        :title="editing ? '编辑图片' : '插入图片'"
+        class="image-editor"
+        :title="!editing ? '插入图片' : replacing ? '更换图片' : '编辑图片'"
         title-id="image-insert-title"
         @close="store.close()"
     >
         <template #icon><ImagePlus class="ui-icon" /></template>
-        <form id="image-edit-form" class="image-form" @submit.prevent="submit">
-            <ImageAttachmentView
-                :attachment="attachment"
-                :preview-src="!attachment ? draftPreview : undefined"
-                class="edit-preview"
+        <fieldset :disabled="store.loading">
+            <ImagePicker
+                v-if="!editing || replacing"
+                ref="picker"
+                :single="editing"
             />
-            <div class="image-fields" :class="{ 'single-field': !editing }">
-                <label>
-                    <strong>图片名称</strong>
-                    <input
-                        v-model="name"
-                        aria-label="图片名称"
-                        type="text"
-                        :disabled="store.loading"
-                        placeholder="输入图片名称"
-                    />
-                </label>
-                <label v-if="editing" for="image-order">
-                    <strong>图片位置（共 {{ imageCount }} 张）</strong>
-                    <NumberInput
-                        id="image-order"
-                        v-model="position"
-                        :min="1"
-                        :max="imageCount"
-                        required
-                        :disabled="store.loading"
-                        aria-label="图片排列顺序"
-                    />
-                </label>
-            </div>
-            <div class="image-replacement">
-                <div class="resource-method-header">
-                    <strong>{{ editing ? '替换资源' : '选择资源' }}</strong>
-                    <div class="image-methods">
-                        <label>
-                            <input
-                                v-model="mode"
-                                type="radio"
-                                value="file"
-                                :disabled="store.loading"
-                                @change="methodTouched = true"
-                            />
-                            本地文件
-                        </label>
-                        <label>
-                            <input
-                                v-model="mode"
-                                type="radio"
-                                value="url"
-                                :disabled="store.loading"
-                                @change="methodTouched = true"
-                            />
-                            图片链接
-                        </label>
-                    </div>
+            <template v-else-if="attachment">
+                <div v-if="replacement" class="preview">
+                    <ImageDraftPreview :source="replacement" open-original />
                 </div>
-                <input
-                    v-if="mode === 'file'"
-                    class="file-input"
-                    type="file"
-                    aria-label="选择图片文件"
-                    accept="image/png,image/jpeg,image/gif,image/webp"
-                    :multiple="!editing"
-                    :disabled="store.loading"
-                    @change="selectFiles"
-                />
-                <input
+                <ImageAttachmentView
                     v-else
-                    v-model="url"
-                    aria-label="图片链接"
-                    type="url"
-                    placeholder="https://…"
-                    :disabled="store.loading"
-                    required
-                    @change="updateUrlPreview"
+                    :attachment="attachment"
+                    open-original
                 />
-            </div>
-            <p v-if="store.loading" role="status">
-                {{ imageResourceText.status.uploading }}
-            </p>
-            <p v-if="store.error" class="image-error" role="alert">
-                {{ store.error }}
-            </p>
-        </form>
+                <div v-if="replacement" class="actions">
+                    <button
+                        class="text-button"
+                        @click="replacement = undefined"
+                    >
+                        恢复原图
+                    </button>
+                </div>
+                <div class="image-fields">
+                    <label>
+                        图片名称
+                        <input
+                            v-model="name"
+                            type="text"
+                            placeholder="图片"
+                            @keydown.enter.exact.prevent="submit"
+                        />
+                    </label>
+                    <label v-if="images.length > 1" for="image-order">
+                        排列顺序（共 {{ images.length }} 张）
+                        <NumberInput
+                            id="image-order"
+                            v-model="position"
+                            :min="1"
+                            :max="images.length"
+                            required
+                            aria-label="图片排列顺序"
+                        />
+                    </label>
+                </div>
+            </template>
+        </fieldset>
+        <p v-if="store.error" role="alert">{{ store.error }}</p>
         <template #footer>
-            <div class="image-buttons">
+            <div class="actions">
+                <button
+                    v-if="editing && !replacing"
+                    class="text-button replace"
+                    :disabled="store.loading || !attachment"
+                    @click="replacing = true"
+                >
+                    更换图片
+                </button>
                 <button
                     class="text-button"
-                    type="button"
-                    @click="store.close()"
+                    @click="replacing ? (replacing = false) : store.close()"
                 >
                     取消
                 </button>
                 <button
                     class="text-button is-primary"
-                    type="submit"
-                    form="image-edit-form"
                     :disabled="
                         store.loading ||
-                        (mode === 'url'
-                            ? !url.trim()
-                            : !editing && !files.length)
+                        (editing && !replacing ? !attachment : !picker?.ready)
                     "
+                    @click="submit"
                 >
-                    {{ editing ? '保存修改' : '插入图片' }}
+                    {{
+                        store.loading
+                            ? '保存中…'
+                            : replacing
+                              ? '确认更换'
+                              : editing
+                                ? '保存修改'
+                                : picker?.count
+                                  ? '插入 ' + picker.count + ' 张图片'
+                                  : '插入图片'
+                    }}
                 </button>
             </div>
         </template>
     </ModalDialog>
 </template>
 <script setup lang="ts">
-import NumberInput from '@/components/common/input/NumberInput.vue';
-import { imageResourceText } from '@/data/imageResourceText';
-import { normalizeImageUrl } from '@/utils/imageUrl';
-import { ref, computed, watch, onUnmounted } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import { ImagePlus } from '@lucide/vue';
 import ModalDialog from './ModalDialog.vue';
-import ImageAttachmentView from '@/components/common/ImageAttachmentView.vue';
+import ImagePicker from './ImagePicker.vue';
+import ImageDraftPreview from '@/components/common/ImageDraftPreview.vue';
+import NumberInput from '@/components/common/input/NumberInput.vue';
+import {
+    useImageInsertStore,
+    type ImageSource,
+} from '@/stores/editor/imageInsertStore';
 import { useLogStore } from '@/stores/project/logStore';
-import { resourceRepository } from '@/io/storage/resourceStorage';
-import { useImageInsertStore } from '@/stores/editor/imageInsertStore';
+import ImageAttachmentView from '@/components/common/ImageAttachmentView.vue';
 const store = useImageInsertStore();
 const log = useLogStore();
 const editing = computed(() => !!store.target?.imageId);
-const message = computed(() =>
-    store.target ? log.messagesById.get(store.target.messageId) : undefined,
+const images = computed(
+    () => log.messagesById.get(store.target?.messageId ?? '')?.images ?? [],
 );
 const attachment = computed(() =>
-    message.value?.images?.find(
-        (image) => image.imageId === store.target?.imageId,
-    ),
+    images.value.find((item) => item.imageId === store.target?.imageId),
 );
-const imageCount = computed(() => message.value?.images?.length ?? 0);
-const position = ref(1);
-const mode = ref<'file' | 'url'>('file');
-const methodTouched = ref(false);
-const originalUrl = ref('');
-const filePreview = ref('');
-const urlPreview = ref('');
-const draftPreview = computed(() =>
-    mode.value === 'file' ? filePreview.value : urlPreview.value,
-);
-const files = ref<File[]>([]);
-const url = ref('');
+
+const picker = ref<InstanceType<typeof ImagePicker>>();
+const replacing = ref(false);
+const replacement = ref<ImageSource>();
 const name = ref('');
+const position = ref(1);
 watch(
     () => store.target,
-    async (target, _previous, onCleanup) => {
-        let active = true;
-        onCleanup(() => {
-            active = false;
-        });
-        mode.value = 'file';
-        methodTouched.value = false;
-        originalUrl.value = '';
-        urlPreview.value = '';
-        files.value = [];
-        url.value = '';
+    () => {
+        replacing.value = false;
+        replacement.value = undefined;
         name.value = attachment.value?.name ?? '';
-        position.value =
-            (message.value?.images?.findIndex(
-                (image) => image.imageId === target?.imageId,
-            ) ?? -1) + 1;
-        if (!target?.resourceId) return;
-        try {
-            const resource = await resourceRepository.get(target.resourceId);
-            if (!active) return;
-            originalUrl.value = resource?.sourceUrl ?? '';
-            if (!url.value) url.value = originalUrl.value;
-            if (!methodTouched.value)
-                mode.value = originalUrl.value ? 'url' : 'file';
-        } catch {
-            // 预览组件统一展示资源读取错误，替换链接仍可手动输入。
-        }
+        position.value = attachment.value
+            ? images.value.indexOf(attachment.value) + 1
+            : 1;
     },
     { immediate: true },
 );
-watch(
-    () => files.value[0],
-    (file, _previous, onCleanup) => {
-        filePreview.value = file ? URL.createObjectURL(file) : '';
-        const current = filePreview.value;
-        onCleanup(() => {
-            if (current) URL.revokeObjectURL(current);
-        });
-    },
-);
-function updateUrlPreview() {
-    try {
-        urlPreview.value = normalizeImageUrl(url.value);
-    } catch {
-        urlPreview.value = '';
-    }
-}
-function selectFiles(event: Event) {
-    files.value = Array.from((event.target as HTMLInputElement).files ?? []);
-}
 function submit() {
-    if (editing.value) {
+    if (editing.value && !replacing.value) {
         void store.saveEdit({
             name: name.value,
             position: position.value,
-            ...(mode.value === 'file'
-                ? { file: files.value[0] }
-                : mode.value === 'url' && url.value.trim() !== originalUrl.value
-                  ? { url: url.value }
-                  : {}),
+            replacement: replacement.value,
         });
         return;
     }
-    void store.insert(
-        mode.value === 'file'
-            ? { files: files.value, name: name.value }
-            : { url: url.value, name: name.value },
-    );
+    if (!picker.value?.ready) return;
+    if (replacing.value) {
+        replacement.value = picker.value.items[0];
+        replacing.value = false;
+    } else void store.insert([...picker.value.items]);
 }
 onUnmounted(store.cancel);
 </script>
 <style scoped>
-.image-form {
+.image-editor.modal-dialog {
+    width: min(520px, calc(100vw - 32px));
+    max-height: min(92dvh, 760px);
+    padding: 0 8px;
+}
+fieldset,
+label {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    font-size: 13px;
-    line-height: 1.5;
+    gap: 10px;
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+label {
+    gap: 4px;
+    font-weight: 600;
 }
 .image-fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-}
-.image-fields.single-field {
-    grid-template-columns: minmax(0, 1fr);
-}
-.image-fields label,
-.image-replacement {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-}
-.resource-method-header,
-.image-methods,
-.image-buttons {
-    display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: flex-end;
 }
-.image-form input::file-selector-button {
-    font: inherit;
-    padding: 1px 6px;
+.image-fields label {
+    flex: 1;
 }
-.image-buttons .text-button {
-    font: inherit;
-    padding: 6px 12px;
+.image-fields label[for='image-order'] {
+    flex: 0 1 148px;
 }
-.resource-method-header {
-    justify-content: space-between;
-    flex-wrap: wrap;
+.image-fields :deep(.number-input) {
+    min-height: 36px;
 }
-.resource-method-header strong {
-    font-size: inherit;
-    font-weight: 600;
-    color: var(--text-primary);
+.preview {
+    height: min(32dvh, 260px);
 }
-.image-methods {
-    flex-wrap: wrap;
-}
-.image-methods label {
+.actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: flex-end;
+    gap: 10px;
+    width: 100%;
+    font-size: 13px;
 }
-.image-methods input[type='radio'] {
-    margin: 0;
+
+.replace {
+    margin-right: auto;
 }
-.image-form input:not([type='radio']) {
+@media (max-width: 380px) {
+    .actions {
+        gap: 4px;
+    }
+    .actions .text-button {
+        padding: 6px;
+    }
+}
+.text-button {
+    padding: 6px 12px;
     font: inherit;
+}
+label > input[type='text'],
+fieldset :deep(input[type='search']),
+fieldset :deep(textarea) {
+    line-height: 1.5;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    padding: 8px;
+    padding: 7px;
     color: var(--text-primary);
+    background: var(--bg-workspace);
     border: 1px solid var(--border-color);
     border-radius: 4px;
 }
-.image-fields :deep(.number-input) {
-    padding: 7px;
-    font: inherit;
-}
-.image-buttons {
-    width: 100%;
-    justify-content: flex-end;
-    font-size: 13px;
-    line-height: 1.6;
-}
-p {
-    color: var(--text-muted);
-    margin: 0;
-}
-.field-hint {
-    font-size: 12px;
-}
-.image-error {
-    color: var(--color-warning);
-}
-@media (max-width: 360px) {
-    .image-fields {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-.image-editor-dialog.modal-dialog {
-    max-height: min(92dvh, 760px);
-    padding: 0px 8px;
-}
-
-input::placeholder {
-    color: var(--text-muted);
-}
-
-input:focus-visible,
-button:focus-visible {
+fieldset :deep(:focus-visible) {
     outline: 1px solid var(--active-accent);
     outline-offset: -1px;
+}
+[role='alert'] {
+    color: var(--color-warning);
+    margin: 6px 0 0;
 }
 </style>

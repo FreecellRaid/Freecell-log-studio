@@ -50,10 +50,9 @@ describe('single-message image insertion', () => {
     it('opens a blocking modal and appends a local attachment without modifying text', async () => {
         const store = useImageInsertStore();
         expect(useDialogStore().top).toBe('imageInsert');
-        await store.insert({
-            files: [new File(['data'], 'map.png')],
-            name: '地图',
-        });
+        await store.insert([
+            { file: new File(['data'], 'map.png'), name: '地图' },
+        ]);
         const message = useLogStore().allMessages[0];
         expect(message.content).toBe('original');
         expect(message.images).toEqual([
@@ -69,9 +68,9 @@ describe('single-message image insertion', () => {
         vi.mocked(resourceRepository.download).mockRejectedValue(
             new Error('CORS'),
         );
-        await useImageInsertStore().insert({
-            url: 'https://example.com/map.png',
-        });
+        await useImageInsertStore().insert([
+            { url: 'https://example.com/map.png', name: '' },
+        ]);
         expect(useLogStore().allMessages[0].images![0].resourceId).toBe(
             'remote',
         );
@@ -87,9 +86,9 @@ describe('single-message image insertion', () => {
             }),
         );
         const store = useImageInsertStore();
-        const inserting = store.insert({
-            files: [new File(['data'], 'map.png')],
-        });
+        const inserting = store.insert([
+            { file: new File(['data'], 'map.png'), name: '' },
+        ]);
         store.close();
         resolve('orphan');
         await inserting;
@@ -104,9 +103,9 @@ describe('single-message image insertion', () => {
             }),
         );
         const store = useImageInsertStore();
-        const inserting = store.insert({
-            files: [new File(['data'], 'map.png')],
-        });
+        const inserting = store.insert([
+            { file: new File(['data'], 'map.png'), name: '' },
+        ]);
         useLogStore().clearData();
         resolve('orphan');
         await inserting;
@@ -118,10 +117,63 @@ describe('single-message image insertion', () => {
             new Error('quota exceeded'),
         );
         const store = useImageInsertStore();
-        await store.insert({ files: [new File(['data'], 'map.png')] });
+        await store.insert([{ file: new File(['data'], 'map.png'), name: '' }]);
         expect(store.error).toBe('quota exceeded');
         expect(useLogStore().allMessages[0].images).toBeUndefined();
         expect(useHistoryStore().hasUnsavedChanges()).toBe(false);
+    });
+    it('mixes sources in selection order and undoes the whole batch', async () => {
+        const message = prepareEdit();
+        const store = useImageInsertStore();
+        store.open(message.messageId);
+        const original = message.images![0]!;
+        await store.insert([
+            { url: 'https://example.com/map.png', name: '链接' },
+            { attachment: original, name: '复用' },
+            { file: new File(['data'], 'local.png'), name: '' },
+        ]);
+        const images = useLogStore().allMessages[0].images!;
+        expect(
+            images.slice(3).map(({ name, resourceId }) => [name, resourceId]),
+        ).toEqual([
+            ['链接', 'remote'],
+            ['复用', 'shared'],
+            ['local.png', 'local'],
+        ]);
+        expect(images[4]!.imageId).not.toBe(original.imageId);
+        expect(images[0]!.name).toBe('第一张');
+        expect(resourceRepository.addLocal).toHaveBeenCalledTimes(1);
+        expect(resourceRepository.addRemote).toHaveBeenCalledTimes(1);
+        useHistoryStore().undo();
+        expect(useLogStore().allMessages[0].images).toHaveLength(3);
+    });
+    it('reuses another image without changing its name or writing a copy', async () => {
+        const message = prepareEdit();
+        await useImageInsertStore().saveEdit({
+            name: '地图',
+            position: 1,
+            replacement: { attachment: message.images![2]! },
+        });
+        const images = useLogStore().allMessages[0].images!;
+        expect(images[0]).toEqual({
+            imageId: 'first',
+            resourceId: 'other',
+            name: '地图',
+        });
+        expect(images[2]!.name).toBe('第三张');
+        expect(resourceRepository.addLocal).not.toHaveBeenCalled();
+        expect(resourceRepository.addRemote).not.toHaveBeenCalled();
+    });
+    it('does not append a partial batch when a later image fails', async () => {
+        vi.mocked(resourceRepository.addLocal).mockRejectedValueOnce(
+            new Error('failed'),
+        );
+        await useImageInsertStore().insert([
+            { url: 'https://example.com/1', name: '' },
+            { file: new File(['data'], 'local.png'), name: '' },
+        ]);
+        expect(useLogStore().allMessages[0].images).toBeUndefined();
+        expect(useDialogStore().top).toBe('imageInsert');
     });
     function prepareEdit() {
         const message = useLogStore().allMessages[0];
@@ -162,7 +214,7 @@ describe('single-message image insertion', () => {
         await useImageInsertStore().saveEdit({
             name: '地图',
             position: 1,
-            file: new File(['data'], 'map.png'),
+            replacement: { file: new File(['data'], 'map.png') },
         });
         expect(
             useLogStore().allMessages[0].images?.map(
@@ -181,7 +233,7 @@ describe('single-message image insertion', () => {
         await useImageInsertStore().saveEdit({
             name: '链接',
             position: 1,
-            url: 'https://example.com/new.png',
+            replacement: { url: 'https://example.com/new.png' },
         });
         expect(resourceRepository.addRemote).toHaveBeenCalledWith(
             'https://example.com/new.png',
@@ -208,7 +260,7 @@ describe('single-message image insertion', () => {
         const saving = useImageInsertStore().saveEdit({
             name: '地图',
             position: 1,
-            file: new File(['data'], 'map.png'),
+            replacement: { file: new File(['data'], 'map.png') },
         });
         message.images = message.images!.filter(
             (image) => image.imageId !== 'first',
@@ -234,7 +286,7 @@ describe('single-message image insertion', () => {
         const saving = store.saveEdit({
             name: '地图',
             position: 2,
-            file: new File(['data'], 'map.png'),
+            replacement: { file: new File(['data'], 'map.png') },
         });
         store.close();
         resolve('orphan');
@@ -250,7 +302,7 @@ describe('single-message image insertion', () => {
         await store.saveEdit({
             name: '新名称',
             position: 2,
-            url: 'https://example.com/map.png',
+            replacement: { url: 'https://example.com/map.png' },
         });
         expect(store.error).toBe('quota exceeded');
         expect(useLogStore().allMessages[0].images?.[0].name).toBe('第一张');

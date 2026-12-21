@@ -11,6 +11,28 @@ import { generateId } from '@/utils/id';
 import type { ImageAttachment } from '@/types/resource';
 import type { LogDocument } from '@/types/log';
 
+export type ImageSource =
+    | { file: File }
+    | { url: string }
+    | { attachment: ImageAttachment };
+export type ImageDraft = ImageSource & { name: string };
+
+function persist(source: ImageSource) {
+    if ('attachment' in source) return source.attachment.resourceId;
+    if ('file' in source) {
+        const { file } = source;
+        return retryAfterResourceCleanup(
+            () => resourceRepository.addLocal(file, file.name),
+            currentResourceRoots,
+        );
+    }
+    const url = normalizeImageUrl(source.url);
+    return retryAfterResourceCleanup(
+        () => resourceRepository.addRemote(url),
+        currentResourceRoots,
+    );
+}
+
 export const useImageInsertStore = defineStore('imageInsert', () => {
     const target = shallowRef<{
         projectId: string;
@@ -45,8 +67,7 @@ export const useImageInsertStore = defineStore('imageInsert', () => {
     async function saveEdit(input: {
         name: string;
         position: number;
-        file?: File;
-        url?: string;
+        replacement?: ImageSource;
     }) {
         if (loading.value || !target.value?.imageId) return;
         const destination = target.value;
@@ -56,23 +77,9 @@ export const useImageInsertStore = defineStore('imageInsert', () => {
         try {
             if (!Number.isInteger(input.position) || input.position < 1)
                 throw new Error('请输入有效的图片顺序。');
-            let resourceId = destination.resourceId!;
-            if (input.file) {
-                resourceId = await retryAfterResourceCleanup(
-                    () =>
-                        resourceRepository.addLocal(
-                            input.file!,
-                            input.file!.name,
-                        ),
-                    currentResourceRoots,
-                );
-            } else if (input.url !== undefined) {
-                const url = normalizeImageUrl(input.url);
-                resourceId = await retryAfterResourceCleanup(
-                    () => resourceRepository.addRemote(url),
-                    currentResourceRoots,
-                );
-            }
+            const resourceId = input.replacement
+                ? await persist(input.replacement)
+                : destination.resourceId!;
             if (ticket !== attempt) return;
             const message = log.messagesById.get(destination.messageId);
             const images = [...(message?.images ?? [])];
@@ -128,45 +135,23 @@ export const useImageInsertStore = defineStore('imageInsert', () => {
         cancel();
         editorDialogs.close('imageInsert');
     }
-    async function insert(input: {
-        files?: File[];
-        url?: string;
-        name?: string;
-    }) {
-        if (loading.value || !target.value) return;
+    async function insert(items: readonly ImageDraft[]) {
+        if (loading.value || !target.value || !items.length) return;
         const ticket = ++attempt;
         const destination = target.value;
         loading.value = true;
         error.value = '';
         try {
             const attachments: ImageAttachment[] = [];
-            if (input.files?.length) {
-                for (const file of input.files) {
-                    const resourceId = await retryAfterResourceCleanup(
-                        () => resourceRepository.addLocal(file, file.name),
-                        currentResourceRoots,
-                    );
-                    if (ticket !== attempt) return;
-                    attachments.push({
-                        imageId: generateId(),
-                        resourceId,
-                        name:
-                            input.files.length === 1 && input.name?.trim()
-                                ? input.name.trim()
-                                : file.name,
-                    });
-                }
-            } else {
-                const url = normalizeImageUrl(input.url ?? '');
-                const resourceId = await retryAfterResourceCleanup(
-                    () => resourceRepository.addRemote(url),
-                    currentResourceRoots,
-                );
+            for (const item of items) {
+                const resourceId = await persist(item);
                 if (ticket !== attempt) return;
                 attachments.push({
                     imageId: generateId(),
                     resourceId,
-                    name: input.name?.trim() || '图片',
+                    name:
+                        item.name.trim() ||
+                        ('file' in item ? item.file.name : '图片'),
                 });
             }
             const message = log.messagesById.get(destination.messageId);

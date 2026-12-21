@@ -18,104 +18,105 @@
             >
                 <ImageOff class="bg-icon" aria-hidden="true" />
             </div>
+            <a
+                v-if="original"
+                class="original-link"
+                :href="original"
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerpolicy="no-referrer"
+                title="查看原图"
+                aria-label="在新标签页查看原图"
+            ></a>
         </div>
-        <div v-if="!compact" class="resource-details">
-            <div class="resource-heading">
-                <span
-                    class="resource-status"
-                    :class="{ warning: warning }"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <LoaderCircle
-                        v-if="pending || uploading || reading"
-                        class="ui-icon spinning"
-                        aria-hidden="true"
+        <details v-if="!compact && (!record?.blob || imageError)">
+            <summary>
+                {{
+                    imageError || readError
+                        ? '无法预览，查看处理方式'
+                        : '离线使用与导出'
+                }}
+            </summary>
+            <div class="resource-details">
+                <div class="resource-heading">
+                    <span
+                        class="resource-status"
+                        :class="{ warning: warning }"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <LoaderCircle
+                            v-if="pending || uploading || reading"
+                            class="ui-icon spinning"
+                            aria-hidden="true"
+                        />
+                        {{ statusLabel }}
+                    </span>
+                </div>
+                <p class="resource-description" :class="{ warning }">
+                    {{ description }}
+                </p>
+                <p v-if="imageError && !readError" class="preview-error">
+                    {{ imageResourceText.description.previewError }}
+                </p>
+                <div v-if="record && !record.blob" class="resource-buttons">
+                    <button
+                        v-if="sourceUrl && !pending"
+                        type="button"
+                        class="text-button is-primary"
+                        :disabled="uploading"
+                        @click="tasks.enqueue(record.resourceId, true)"
+                    >
+                        <Download class="ui-icon" aria-hidden="true" />
+                        {{ state.downloadLabel }}
+                    </button>
+                    <button
+                        v-if="pending && !uploading"
+                        type="button"
+                        class="text-button"
+                        @click="tasks.cancel(record.resourceId)"
+                    >
+                        <Square class="ui-icon" aria-hidden="true" />
+                        {{ imageResourceText.actions.stop }}
+                    </button>
+                    <button
+                        type="button"
+                        class="text-button"
+                        :disabled="uploading"
+                        :title="imageResourceText.actions.uploadTitle"
+                        @click="copyInput?.click()"
+                    >
+                        <Upload class="ui-icon" aria-hidden="true" />
+                        {{
+                            uploading
+                                ? imageResourceText.status.uploading
+                                : imageResourceText.actions.upload
+                        }}
+                    </button>
+                    <input
+                        ref="copyInput"
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        :aria-label="imageResourceText.actions.upload"
+                        hidden
+                        @change="uploadCopy"
                     />
-                    {{ statusLabel }}
-                </span>
-                <a
-                    v-if="sourceUrl"
-                    :href="sourceUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    referrerpolicy="no-referrer"
-                    class="original-link"
-                    title="在新标签页打开原始图片链接"
+                </div>
+                <p
+                    v-if="uploadError"
+                    class="warning resource-description"
+                    role="alert"
                 >
-                    打开原图
-                    <ExternalLink class="ui-icon" aria-hidden="true" />
-                </a>
+                    {{ uploadError }}
+                </p>
             </div>
-            <p class="resource-description" :class="{ warning }">
-                {{ description }}
-            </p>
-            <p v-if="imageError && !readError" class="preview-error">
-                {{ imageResourceText.description.previewError }}
-            </p>
-            <div v-if="record && !record.blob" class="resource-buttons">
-                <button
-                    v-if="sourceUrl && !pending"
-                    type="button"
-                    class="text-button is-primary"
-                    :disabled="uploading"
-                    @click="tasks.enqueue(record.resourceId, true)"
-                >
-                    <Download class="ui-icon" aria-hidden="true" />
-                    {{ state.downloadLabel }}
-                </button>
-                <button
-                    v-if="pending && !uploading"
-                    type="button"
-                    class="text-button"
-                    @click="tasks.cancel(record.resourceId)"
-                >
-                    <Square class="ui-icon" aria-hidden="true" />
-                    {{ imageResourceText.actions.stop }}
-                </button>
-                <button
-                    type="button"
-                    class="text-button"
-                    :disabled="uploading"
-                    :title="imageResourceText.actions.uploadTitle"
-                    @click="copyInput?.click()"
-                >
-                    <Upload class="ui-icon" aria-hidden="true" />
-                    {{
-                        uploading
-                            ? imageResourceText.status.uploading
-                            : imageResourceText.actions.upload
-                    }}
-                </button>
-                <input
-                    ref="copyInput"
-                    type="file"
-                    accept="image/png,image/jpeg,image/gif,image/webp"
-                    :aria-label="imageResourceText.actions.upload"
-                    hidden
-                    @change="uploadCopy"
-                />
-            </div>
-            <p
-                v-if="uploadError"
-                class="warning resource-description"
-                role="alert"
-            >
-                {{ uploadError }}
-            </p>
-        </div>
+        </details>
     </div>
 </template>
 <script setup lang="ts">
+import { useObjectUrl } from '@vueuse/core';
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
-import {
-    Download,
-    ExternalLink,
-    ImageOff,
-    LoaderCircle,
-    Square,
-    Upload,
-} from '@lucide/vue';
+import { Download, ImageOff, LoaderCircle, Square, Upload } from '@lucide/vue';
 import type { ImageAttachment } from '@/types/resource';
 import { useImageResource } from '@/composables/resources/useImageResource';
 import { imageResourceText } from '@/data/imageResourceText';
@@ -125,6 +126,7 @@ import { useResourceTasksStore } from '@/stores/io/resourceTasksStore';
 const props = defineProps<{
     attachment?: ImageAttachment;
     compact?: boolean;
+    openOriginal?: boolean;
     previewSrc?: string;
 }>();
 const tasks = useResourceTasksStore();
@@ -143,6 +145,20 @@ const { record, reading, source, sourceUrl, readError } = useImageResource(
 );
 const task = computed(() =>
     props.attachment ? tasks.states[props.attachment.resourceId] : undefined,
+);
+const originalBlob = useObjectUrl(
+    computed(() =>
+        props.openOriginal && record.value?.thumbnail
+            ? record.value.blob
+            : undefined,
+    ),
+);
+const original = computed(() =>
+    props.openOriginal
+        ? props.previewSrc ||
+          originalBlob.value ||
+          (record.value?.blob ? source.value : sourceUrl.value)
+        : undefined,
 );
 const previewSource = computed(() => props.previewSrc || source.value);
 const state = computed(() =>
@@ -237,6 +253,7 @@ onUnmounted(() => observer?.disconnect());
     line-height: 1.6;
 }
 .image-preview {
+    position: relative;
     width: 100%;
     aspect-ratio: 1.82;
     display: flex;
@@ -257,6 +274,11 @@ img {
     align-items: center;
     justify-content: center;
 }
+summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    padding-top: 6px;
+}
 .resource-details {
     display: flex;
     flex-direction: column;
@@ -270,8 +292,7 @@ img {
     flex-wrap: wrap;
     gap: 6px 12px;
 }
-.resource-status,
-.original-link {
+.resource-status {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -287,13 +308,9 @@ img {
     color: var(--text-primary);
 }
 .original-link {
-    flex-shrink: 0;
-    color: var(--active-accent);
-    font-size: inherit;
-    text-decoration: none;
-}
-.original-link:hover {
-    text-decoration: underline;
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
 }
 p {
     margin: 0;
@@ -315,7 +332,7 @@ p {
 }
 .original-link:focus-visible {
     outline: 2px solid var(--active-accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 .ui-icon {
     width: 14px;
